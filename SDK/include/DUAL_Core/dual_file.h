@@ -33,7 +33,6 @@ void DUAL_File_Pack(const char* filepath, DUAL_File** files, unsigned int file_c
 DUAL_VFS_Archive* DUAL_VFS_Init(const char* filepath);
 DUAL_VFS_File* DUAL_VFS_GetFile(DUAL_VFS_Archive* archive, const char* filename);
 void DUAL_VFS_Free(DUAL_VFS_Archive* archive);
-
 DUAL_Result DUAL_LoadFile(const char* filename, char* buffer, size_t buffer_size);
 DUAL_Result DUAL_GetFileSize(char* filename, uint64_t* out_taille_octets);
 
