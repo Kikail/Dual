@@ -57,7 +57,7 @@ int main_app() {
 
     DUAL_VFS_Archive* archive = DUAL_VFS_Init(SAVE_PATH);
     for (int i = 0; i < archive->file_count; i++) {
-        printf("%s\n", archive->files[i].name);
+        printf("%s %u\n", archive->files[i].name, archive->files[i].type);
     }
     if (!archive) {
         close_app("Failed to load archive", app);
@@ -107,11 +107,11 @@ int main_app() {
 
 void resource_packer() {
     DUAL_File* files[5];
-    files[0] = DUAL_File_Load(TEXTUREPATH_0);
-    files[1] = DUAL_File_Load(TEXTUREPATH_1);
-    files[2] = DUAL_File_Load(MODELPATH_0);
-    files[3] = DUAL_File_Load(MODELPATH_1);
-    files[4] = DUAL_File_Load(MODELPATH_2);
+    files[0] = DUAL_File_Load(TEXTUREPATH_0, DUAL_FILE_TEXTURE);
+    files[1] = DUAL_File_Load(TEXTUREPATH_1, DUAL_FILE_TEXTURE);
+    files[2] = DUAL_File_Load(MODELPATH_0, DUAL_FILE_MODEL);
+    files[3] = DUAL_File_Load(MODELPATH_1, DUAL_FILE_MODEL);
+    files[4] = DUAL_File_Load(MODELPATH_2, DUAL_FILE_MODEL);
 
     if (!files[0] || !files[1] || !files[2] || !files[3] || !files[4]) {
         DUAL_Log(DUAL_LOG_ERROR, "Failed to load a file");

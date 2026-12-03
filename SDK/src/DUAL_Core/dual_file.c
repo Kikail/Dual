@@ -22,7 +22,7 @@ bool DUAL_File_Exist(const char* filename) {
     return ret;
 }
 
-DUAL_File* DUAL_File_Load(const char* filename) {
+DUAL_File* DUAL_File_Load(const char* filename, DUAL_File_Type type) {
     FILE* fp = fopen(filename, "rb");
     if (!fp) return NULL;
 
@@ -59,6 +59,7 @@ DUAL_File* DUAL_File_Load(const char* filename) {
     fclose(fp);
     strncpy(file->name, filename, sizeof(file->name) - 1);
     file->name[sizeof(file->name) - 1] = '\0';
+    file->type = type;
     return file;
 }
 
@@ -86,6 +87,8 @@ void DUAL_File_Pack(const char* filepath, DUAL_File** files, unsigned int file_c
         if (file->block_size > 0 && file->block) {
             fwrite(file->block, 1, file->block_size, fp);
         }
+
+        fwrite(&file->type, sizeof(DUAL_File_Type), 1, fp);
     }
     fclose(fp);
 }
@@ -138,6 +141,10 @@ DUAL_VFS_Archive* DUAL_VFS_Init(const char* filepath) {
         } else {
             archive->files[i].data = NULL;
         }
+
+        DUAL_File_Type type = 0;
+        if (fread(&type, sizeof(DUAL_File_Type), 1, fp) != 1) break;
+        archive->files[i].type = type;
     }
 
     fclose(fp);
