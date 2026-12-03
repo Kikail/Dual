@@ -137,4 +137,6 @@ void DUAL_AnimatedModel_PlayAnimation(DUAL_Animated_Model* anim_model, const cha
 void DUAL_AnimatedModel_Update(DUAL_Animated_Model* anim_model, float dt);
 void DUAL_AnimatedModel_Destroy(void* anim_model);
 
+DUAL_Result DUAL_Model_Load_FromVFS(DUAL_ResourceManager* resources, DUAL_VFS_File* file, DUAL_Model** out_model, unsigned int* out_material_count, DUAL_Material*** out_materials);
+
 #endif //DUAL_DUAL_MODEL_H

@@ -117,7 +117,7 @@ DUAL_VFS_Archive* DUAL_VFS_Init(const char* filepath) {
     for (unsigned int i = 0; i < count; i++) {
         char fname[DUAL_FILE_SIZE_MINIMUM] = {0};
         if (fread(fname, 1, DUAL_FILE_SIZE_MINIMUM, fp) != DUAL_FILE_SIZE_MINIMUM) break;
-        fname[63] = '\0';
+        fname[DUAL_FILE_SIZE_MINIMUM-1] = '\0';
         strncpy(archive->files[i].name, fname, sizeof(archive->files[i].name) - 1);
 
         size_t size = 0;

@@ -12,6 +12,27 @@
 #include "DUAL_Graphics/2d/dual_texture.h"
 #include "DUAL_Graphics/3d/dual_model.h"
 
+void ExtractTextureFilename(const char* raw_path, char* out_name, size_t out_size) {
+    if (!out_name || out_size == 0) {
+        return;
+    }
+    out_name[0] = '\0';
+    if (!raw_path || raw_path[0] == '\0') {
+        return;
+    }
+    char normalized[512];
+    strncpy(normalized, raw_path, sizeof(normalized) - 1);
+    normalized[sizeof(normalized) - 1] = '\0';
+    for (size_t i = 0; normalized[i] != '\0'; i++) {
+        if (normalized[i] == '\\') {
+            normalized[i] = '/';
+        }
+    }
+    const char* last_slash = strrchr(normalized, '/');
+    const char* filename = last_slash ? (last_slash + 1) : normalized;
+    strncpy(out_name, filename, out_size - 1);
+    out_name[out_size - 1] = '\0';
+}
 
 DUAL_Result DUAL_ResourceManager_InitHashTables(DUAL_ResourceManager* resource_manager) {
     resource_manager->texture_collection = Hashtable_CreateEmptyWithCapacity(32);

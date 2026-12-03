@@ -47,7 +47,7 @@ DUAL_Result DUAL_Texture_LoadFromVFS(DUAL_ResourceManager* resources, DUAL_VFS_F
     stbi_image_free(pixels);
 
     strcpy((*out_texture)->texture_path, file->name);
-    DUAL_GetFilenameWithoutExtension((*out_texture)->texture_path, (*out_texture)->texture_name, 32);
+    ExtractTextureFilename((*out_texture)->texture_path, (*out_texture)->texture_name, 32);
     DUAL_ResourceManager_AddResource(resources, *out_texture, DUAL_RESOURCE_TEXTURE);
 
     return resultat;

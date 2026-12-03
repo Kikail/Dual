@@ -11,15 +11,21 @@
 
 #define Transform(x) (DUAL_Transform3D){(DUAL_Vec3){x,-1.0,3.0},(DUAL_Vec3){0.0,0.0,0.0},(DUAL_Vec3){1.0,1.0,1.0}}
 
+#define MODELPATH_0 "/home/killian/Desktop/DUAL_FPS_Game/Assets/Models/other-formats/FBX/Large Props/cardboard_box_1.fbx"
+#define MODELPATH_1 "/home/killian/Desktop/DUAL_FPS_Game/Assets/Models/other-formats/FBX/Large Props/cardboard_box_2.fbx"
+#define MODELPATH_2 "/home/killian/Desktop/DUAL_FPS_Game/Assets/Models/other-formats/FBX/Large Props/cardboard_box_2_1.fbx"
+#define TEXTUREPATH_0 "/home/killian/Desktop/DUAL_FPS_Game/Assets/Textures/cardboard_box_1.png"
+#define TEXTUREPATH_1 "/home/killian/Desktop/DUAL_FPS_Game/Assets/Textures/cardboard_box_2.png"
+#define SAVE_PATH "/home/killian/Desktop/TestingCode/archive.pak"
+
+
 void close_app(char* message, DUAL_App* app) {
     DUAL_Log(DUAL_LOG_ERROR, "%s", message);
     DUAL_Shutdown(app);
     exit(-1);
 }
 
-int main() {
-    DUAL_Log(DUAL_LOG_INFO, "Test Resources started !");
-
+int main_app() {
     // On initialise l'application
     DUAL_App* app = NULL;
     DUAL_AppConfig config = {
@@ -41,15 +47,27 @@ int main() {
     DUAL_ResourceManager_Log(resourceManager);
 
     // Chargement des ressources
+    DUAL_Texture* texture_0 = NULL;
+    DUAL_Texture* texture_1 = NULL;
     DUAL_Model* model_0 = NULL;
     DUAL_Model* model_1 = NULL;
     DUAL_Model* model_2 = NULL;
     unsigned int matCount = 0;
     DUAL_Material** mats = NULL;
 
-    DUAL_Model_Load(resourceManager, "/home/killian/Desktop/DUAL_FPS_Game/Assets/Models/other-formats/OBJ/Large Props/cardboard_box_1.obj", &model_0, &matCount, &mats);
-    DUAL_Model_Load(resourceManager, "/home/killian/Desktop/DUAL_FPS_Game/Assets/Models/other-formats/OBJ/Large Props/cardboard_box_2.obj", &model_1, &matCount, &mats);
-    DUAL_Model_Load(resourceManager, "/home/killian/Desktop/DUAL_FPS_Game/Assets/Models/other-formats/OBJ/Large Props/cardboard_box_2_1.obj", &model_2, &matCount, &mats);
+    DUAL_VFS_Archive* archive = DUAL_VFS_Init(SAVE_PATH);
+    for (int i = 0; i < archive->file_count; i++) {
+        printf("%s\n", archive->files[i].name);
+    }
+    if (!archive) {
+        close_app("Failed to load archive", app);
+    }
+
+    DUAL_Texture_LoadFromVFS(resourceManager, &archive->files[0], DUAL_FILTER_NEAREST, &texture_0);
+    DUAL_Texture_LoadFromVFS(resourceManager, &archive->files[1], DUAL_FILTER_NEAREST, &texture_1);
+    DUAL_Model_Load_FromVFS(resourceManager, &archive->files[2], &model_0, &matCount, &mats);
+    DUAL_Model_Load_FromVFS(resourceManager, &archive->files[3], &model_1, &matCount, &mats);
+    DUAL_Model_Load_FromVFS(resourceManager, &archive->files[4], &model_2, &matCount, &mats);
 
     if (!model_0 || !model_1 || !model_2) {
         close_app("Failed to load a model", app);
@@ -85,6 +103,27 @@ int main() {
 
     // On ferme proprement l'application
     DUAL_Shutdown(app);
+}
+
+void resource_packer() {
+    DUAL_File* files[5];
+    files[0] = DUAL_File_Load(TEXTUREPATH_0);
+    files[1] = DUAL_File_Load(TEXTUREPATH_1);
+    files[2] = DUAL_File_Load(MODELPATH_0);
+    files[3] = DUAL_File_Load(MODELPATH_1);
+    files[4] = DUAL_File_Load(MODELPATH_2);
+
+    if (!files[0] || !files[1] || !files[2] || !files[3] || !files[4]) {
+        DUAL_Log(DUAL_LOG_ERROR, "Failed to load a file");
+        exit(-1);
+    }
+
+    DUAL_File_Pack(SAVE_PATH, files, 5);
+}
+
+int main() {
+    main_app();
+    //resource_packer();
 
     return EXIT_SUCCESS;
 }

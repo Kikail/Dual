@@ -165,6 +165,8 @@ void* DUAL_ResourceManager_GetFont(DUAL_ResourceManager* resource_manager, char*
 void* DUAL_ResourceManager_GetSound(DUAL_ResourceManager* resource_manager, char* resource_name);
 void* DUAL_ResourceManager_GetResource(DUAL_ResourceManager* resource_manager, char* resource_name, DUAL_ResourceCategory resource_type);
 
+void ExtractTextureFilename(const char* raw_path, char* out_name, size_t out_size);
+
 #ifdef __cplusplus
 }
 #endif

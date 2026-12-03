@@ -315,7 +315,17 @@ static const struct aiScene* ImportModelScene(const char* path) {
     return scene;
 }
 
-static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemin_fichier, const struct aiScene* scene, DUAL_Model** out_model, unsigned int* out_material_count, DUAL_Material*** out_materials) {
+static const struct aiScene* ImportModelSceneFromVFS(DUAL_VFS_File* file) {
+    const unsigned int flags = aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_GenSmoothNormals | aiProcess_FlipUVs;
+    const struct aiScene* scene = aiImportFileFromMemory(file->data, file->size, flags, "");
+    if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
+        if (scene) aiReleaseImport(scene);
+        return NULL;
+    }
+    return scene;
+}
+
+static DUAL_Result BuildModelFromVFS(DUAL_ResourceManager* resources, const char* chemin_fichier, const struct aiScene* scene, DUAL_Model** out_model, unsigned int* out_material_count, DUAL_Material*** out_materials) {
     DUAL_Model* model = calloc(1, sizeof(DUAL_Model));
     if (!model) return DUAL_ERROR_OUT_OF_MEMORY;
 
@@ -337,30 +347,20 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
     DUAL_Vec3 bb_min = {  FLT_MAX,  FLT_MAX,  FLT_MAX };
     DUAL_Vec3 bb_max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
 
-    const char* last_slash = strrchr(chemin_fichier, '/');
-    const char* last_backslash = strrchr(chemin_fichier, '\\');
-    const char* last_sep = (last_slash > last_backslash) ? last_slash : last_backslash;
-    size_t dir_len = last_sep ? (size_t)(last_sep - chemin_fichier + 1) : 0;
-
     for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
         struct aiString texPath;
         if (aiGetMaterialTexture(scene->mMaterials[i], aiTextureType_DIFFUSE, 0, &texPath, NULL, NULL, NULL, NULL, NULL, NULL) != aiReturn_SUCCESS) {
             continue;
         }
 
-        /*
-        char texPathBuffer[512];
-        size_t len = 0;
-        if (dir_len > 0 && dir_len < sizeof(texPathBuffer)) {
-            memcpy(texPathBuffer, chemin_fichier, dir_len);
-            len = dir_len;
-        }
-        snprintf(texPathBuffer + len, sizeof(texPathBuffer) - len, "%s", texPath.data);
-        */
-
-        DUAL_Texture* texture = NULL;
-        if (DUAL_Texture_LoadFromFile(resources, texPath.data, DUAL_FILTER_NEAREST, &texture) == DUAL_OK) {
+        char buffer[256];
+        ExtractTextureFilename(texPath.data, buffer, sizeof(buffer));
+        DUAL_Texture* texture = DUAL_ResourceManager_GetTexture(resources, buffer);
+        if (texture != NULL) {
             DUAL_Material_Create(resources, texture, &model->materials[i]);
+        }
+        else {
+            DUAL_Log(DUAL_LOG_ERROR, "Failed to load texture from %s", buffer);
         }
     }
 
@@ -373,7 +373,18 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
         const unsigned int vertex_count = mesh->mNumVertices;
 
         Vertex3D* vertices = malloc(sizeof(Vertex3D) * (vertex_count > 0 ? vertex_count : 1));
-        uint32_t* indices = malloc(sizeof(uint32_t) * (mesh->mNumFaces * 3 + 1));
+        if (!vertices) continue;
+
+        unsigned int total_indices = 0;
+        for (unsigned int f = 0; f < mesh->mNumFaces; f++) {
+            total_indices += mesh->mFaces[f].mNumIndices;
+        }
+
+        uint32_t* indices = malloc(sizeof(uint32_t) * (total_indices > 0 ? total_indices : 1));
+        if (!indices) {
+            free(vertices);
+            continue;
+        }
 
         const struct aiVector3D* normals = mesh->mNormals;
         const struct aiVector3D* uvs = mesh->mTextureCoords[0];
@@ -403,7 +414,18 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
             }
         }
 
-        ExtractBoneWeightForVertices(model, vertices, mesh);
+        if (mesh->mNumBones > 0) {
+            ExtractBoneWeightForVertices(model, vertices, mesh);
+
+            for (unsigned int v = 0; v < vertex_count; v++) {
+                float* w = vertices[v].m_Weights;
+                float total = w[0] + w[1] + w[2] + w[3];
+                if (total > 0.0f) {
+                    float inv = 1.0f / total;
+                    w[0] *= inv; w[1] *= inv; w[2] *= inv; w[3] *= inv;
+                }
+            }
+        }
 
         for (unsigned int v = 0; v < vertex_count; v++) {
             float* w = vertices[v].m_Weights;
@@ -416,6 +438,7 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
 
         out_mesh->index_count = index_cursor;
         out_mesh->material_index = mesh->mMaterialIndex;
+
 
         glGenVertexArrays(1, &out_mesh->vao);
         glGenBuffers(1, &out_mesh->vbo);
@@ -455,6 +478,176 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
 
     *out_model = model;
     return DUAL_OK;
+}
+
+static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemin_fichier, const struct aiScene* scene, DUAL_Model** out_model, unsigned int* out_material_count, DUAL_Material*** out_materials) {
+    DUAL_Model* model = calloc(1, sizeof(DUAL_Model));
+    if (!model) return DUAL_ERROR_OUT_OF_MEMORY;
+
+    model->mesh_count = scene->mNumMeshes;
+    model->meshes = malloc(sizeof(DUAL_Mesh) * (model->mesh_count > 0 ? model->mesh_count : 1));
+    model->m_BoneMapCapacity = MAX_BONES;
+    model->m_BoneInfoMap = malloc(sizeof(BoneInfo) * model->m_BoneMapCapacity);
+    model->materials = calloc(scene->mNumMaterials > 0 ? scene->mNumMaterials : 1, sizeof(DUAL_Material*));
+    model->material_count = scene->mNumMaterials;
+
+    if (!model->meshes || !model->m_BoneInfoMap || !model->materials) {
+        free(model->meshes);
+        free(model->m_BoneInfoMap);
+        free(model->materials);
+        free(model);
+        return DUAL_ERROR_OUT_OF_MEMORY;
+    }
+
+    DUAL_Vec3 bb_min = {  FLT_MAX,  FLT_MAX,  FLT_MAX };
+    DUAL_Vec3 bb_max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+
+    for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
+        struct aiString texPath;
+        if (aiGetMaterialTexture(scene->mMaterials[i], aiTextureType_DIFFUSE, 0, &texPath, NULL, NULL, NULL, NULL, NULL, NULL) != aiReturn_SUCCESS) {
+            continue;
+        }
+
+        DUAL_Texture* texture = NULL;
+        if (DUAL_Texture_LoadFromFile(resources, texPath.data, DUAL_FILTER_NEAREST, &texture) == DUAL_OK) {
+            DUAL_Material_Create(resources, texture, &model->materials[i]);
+        }
+    }
+
+    if (out_material_count) *out_material_count = model->material_count;
+    if (out_materials) *out_materials = model->materials;
+
+    for (unsigned int m = 0; m < scene->mNumMeshes; m++) {
+        const struct aiMesh* mesh = scene->mMeshes[m];
+        DUAL_Mesh* out_mesh = &model->meshes[m];
+        const unsigned int vertex_count = mesh->mNumVertices;
+
+        Vertex3D* vertices = malloc(sizeof(Vertex3D) * (vertex_count > 0 ? vertex_count : 1));
+        if (!vertices) continue;
+
+        unsigned int total_indices = 0;
+        for (unsigned int f = 0; f < mesh->mNumFaces; f++) {
+            total_indices += mesh->mFaces[f].mNumIndices;
+        }
+
+        uint32_t* indices = malloc(sizeof(uint32_t) * (total_indices > 0 ? total_indices : 1));
+        if (!indices) {
+            free(vertices);
+            continue;
+        }
+
+        const struct aiVector3D* normals = mesh->mNormals;
+        const struct aiVector3D* uvs = mesh->mTextureCoords[0];
+
+        for (unsigned int v = 0; v < vertex_count; v++) {
+            Vertex3D* vertex = &vertices[v];
+            SetVertexBoneDataToDefault(vertex);
+
+            const struct aiVector3D* p = &mesh->mVertices[v];
+            vertex->position = (DUAL_Vec3){ p->x, p->y, p->z };
+            vertex->normale = normals ? (DUAL_Vec3){ normals[v].x, normals[v].y, normals[v].z } : (DUAL_Vec3){ 0.0f, 1.0f, 0.0f };
+            vertex->tex_coords = uvs ? (DUAL_Vec2){ uvs[v].x, uvs[v].y } : (DUAL_Vec2){ 0.0f, 0.0f };
+
+            if (p->x < bb_min.x) bb_min.x = p->x;
+            if (p->x > bb_max.x) bb_max.x = p->x;
+            if (p->y < bb_min.y) bb_min.y = p->y;
+            if (p->y > bb_max.y) bb_max.y = p->y;
+            if (p->z < bb_min.z) bb_min.z = p->z;
+            if (p->z > bb_max.z) bb_max.z = p->z;
+        }
+
+        uint32_t index_cursor = 0;
+        for (unsigned int f = 0; f < mesh->mNumFaces; f++) {
+            const struct aiFace* face = &mesh->mFaces[f];
+            for (unsigned int k = 0; k < face->mNumIndices; k++) {
+                indices[index_cursor++] = face->mIndices[k];
+            }
+        }
+
+        if (mesh->mNumBones > 0) {
+            ExtractBoneWeightForVertices(model, vertices, mesh);
+
+            for (unsigned int v = 0; v < vertex_count; v++) {
+                float* w = vertices[v].m_Weights;
+                float total = w[0] + w[1] + w[2] + w[3];
+                if (total > 0.0f) {
+                    float inv = 1.0f / total;
+                    w[0] *= inv; w[1] *= inv; w[2] *= inv; w[3] *= inv;
+                }
+            }
+        }
+
+        for (unsigned int v = 0; v < vertex_count; v++) {
+            float* w = vertices[v].m_Weights;
+            float total = w[0] + w[1] + w[2] + w[3];
+            if (total > 0.0f) {
+                float inv = 1.0f / total;
+                w[0] *= inv; w[1] *= inv; w[2] *= inv; w[3] *= inv;
+            }
+        }
+
+        out_mesh->index_count = index_cursor;
+        out_mesh->material_index = mesh->mMaterialIndex;
+
+
+        glGenVertexArrays(1, &out_mesh->vao);
+        glGenBuffers(1, &out_mesh->vbo);
+        glGenBuffers(1, &out_mesh->ebo);
+
+        glBindVertexArray(out_mesh->vao);
+
+        glBindBuffer(GL_ARRAY_BUFFER, out_mesh->vbo);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex3D) * vertex_count, vertices, GL_STATIC_DRAW);
+
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, out_mesh->ebo);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * index_cursor, indices, GL_STATIC_DRAW);
+
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)offsetof(Vertex3D, position));
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)offsetof(Vertex3D, normale));
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)offsetof(Vertex3D, tex_coords));
+        glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)offsetof(Vertex3D, m_Weights));
+        glVertexAttribIPointer(4, 4, GL_INT, sizeof(Vertex3D), (void*)offsetof(Vertex3D, m_BoneIDs));
+        glEnableVertexAttribArray(0);
+        glEnableVertexAttribArray(1);
+        glEnableVertexAttribArray(2);
+        glEnableVertexAttribArray(3);
+        glEnableVertexAttribArray(4);
+
+        glBindVertexArray(0);
+
+        free(vertices);
+        free(indices);
+    }
+
+    model->bounding_box_local.min = bb_min;
+    model->bounding_box_local.max = bb_max;
+
+    strcpy(model->model_path, chemin_fichier);
+    DUAL_GetFilenameWithoutExtension(chemin_fichier, model->model_name, 32);
+    DUAL_ResourceManager_AddResource((DUAL_ResourceManager*)resources, model, DUAL_RESOURCE_MODEL_3D);
+
+    *out_model = model;
+    return DUAL_OK;
+}
+
+DUAL_Result DUAL_Model_Load_FromVFS(DUAL_ResourceManager* resources, DUAL_VFS_File* file, DUAL_Model** out_model, unsigned int* out_material_count, DUAL_Material*** out_materials) {
+    if (!file || !out_model) return DUAL_ERROR_INVALID_ARG;
+
+    DUAL_Model* existing_model = DUAL_ResourceManager_GetModel(resources, file->name);
+    if (existing_model != NULL) {
+        *out_model = existing_model;
+        if (out_material_count) *out_material_count = existing_model->material_count;
+        if (out_materials) *out_materials = existing_model->materials;
+        DUAL_Log(DUAL_LOG_WARNING, "%s est deja charge", file->name);
+        return DUAL_OK;
+    }
+
+    const struct aiScene* scene = ImportModelSceneFromVFS(file);
+    if (!scene) return DUAL_ERROR_NOT_FOUND;
+
+    DUAL_Result result = BuildModelFromVFS(resources, file->name, scene, out_model, out_material_count, out_materials);
+    aiReleaseImport(scene);
+    return result;
 }
 
 DUAL_Result DUAL_Model_Load(DUAL_ResourceManager* resources, const char* chemin_fichier, DUAL_Model** out_model, unsigned int* out_material_count, DUAL_Material*** out_materials) {
