@@ -472,8 +472,7 @@ static DUAL_Result BuildModelFromVFS(DUAL_ResourceManager* resources, const char
     model->bounding_box_local.min = bb_min;
     model->bounding_box_local.max = bb_max;
 
-    strcpy(model->model_path, chemin_fichier);
-    DUAL_GetFilenameWithoutExtension(chemin_fichier, model->model_name, 32);
+    ExtractTextureFilename(chemin_fichier, model->model_name, 32);
     DUAL_ResourceManager_AddResource((DUAL_ResourceManager*)resources, model, DUAL_RESOURCE_MODEL_3D);
 
     *out_model = model;
@@ -622,8 +621,7 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
     model->bounding_box_local.min = bb_min;
     model->bounding_box_local.max = bb_max;
 
-    strcpy(model->model_path, chemin_fichier);
-    DUAL_GetFilenameWithoutExtension(chemin_fichier, model->model_name, 32);
+    ExtractTextureFilename(chemin_fichier, model->model_name, 32);
     DUAL_ResourceManager_AddResource((DUAL_ResourceManager*)resources, model, DUAL_RESOURCE_MODEL_3D);
 
     *out_model = model;
@@ -813,8 +811,7 @@ DUAL_Result DUAL_AnimatedModel_Create(DUAL_ResourceManager* resources, const cha
     aiReleaseImport(scene);
     *out_animated_model = anim_model;
 
-    strcpy((*out_animated_model)->model_path, glb_path);
-    DUAL_GetFilenameWithoutExtension(glb_path, (*out_animated_model)->model_name, 32);
+    ExtractTextureFilename(glb_path, (*out_animated_model)->model_name, 32);
     DUAL_ResourceManager_AddResource((DUAL_ResourceManager*)resources, *out_animated_model, DUAL_RESOURCE_MODEL_3D);
 
     return DUAL_OK;

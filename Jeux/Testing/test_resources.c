@@ -25,6 +25,34 @@ void close_app(char* message, DUAL_App* app) {
     exit(-1);
 }
 
+void charger_ressources(DUAL_ResourceManager* resource, DUAL_VFS_Archive* archive) {
+    for (int i = 0; i < archive->file_count; i++) {
+        printf("%s %u\n", archive->files[i].name, archive->files[i].type);
+    }
+    if (!archive) {
+        close_app("Failed to load archive", resource->app);
+    }
+    // Pour l'instant possible de charger les textures uniquement depuis la memoire
+    for (int i = 0; i < archive->file_count; i++) {
+        if (archive->files[i].type == DUAL_FILE_TEXTURE) {
+            DUAL_Texture* texture = NULL;
+            DUAL_Texture_LoadFromVFS(resource, &archive->files[i], DUAL_FILTER_NEAREST, &texture);
+            if (!texture)continue;
+            DUAL_ResourceManager_AddTexture(resource, texture);
+        }
+    }
+    // Les modeles a charger en dernier car ils dependent des textures
+    for (int i = 0; i < archive->file_count; i++) {
+        if (archive->files[i].type == DUAL_FILE_MODEL) {
+            DUAL_Model* model = NULL;
+            DUAL_Material** mats; unsigned int matCount = 0;
+            DUAL_Model_Load_FromVFS(resource, &archive->files[i], &model, &matCount, &mats);
+            if (!model) continue;
+            DUAL_ResourceManager_AddModel(resource, model);
+        }
+    }
+}
+
 int main_app() {
     // On initialise l'application
     DUAL_App* app = NULL;
@@ -46,28 +74,13 @@ int main_app() {
     DUAL_ResourceManager_Create(app, &resourceManager);
     DUAL_ResourceManager_Log(resourceManager);
 
-    // Chargement des ressources
-    DUAL_Texture* texture_0 = NULL;
-    DUAL_Texture* texture_1 = NULL;
-    DUAL_Model* model_0 = NULL;
-    DUAL_Model* model_1 = NULL;
-    DUAL_Model* model_2 = NULL;
-    unsigned int matCount = 0;
-    DUAL_Material** mats = NULL;
-
     DUAL_VFS_Archive* archive = DUAL_VFS_Init(SAVE_PATH);
-    for (int i = 0; i < archive->file_count; i++) {
-        printf("%s %u\n", archive->files[i].name, archive->files[i].type);
-    }
-    if (!archive) {
-        close_app("Failed to load archive", app);
-    }
+    charger_ressources(resourceManager, archive);
 
-    DUAL_Texture_LoadFromVFS(resourceManager, &archive->files[0], DUAL_FILTER_NEAREST, &texture_0);
-    DUAL_Texture_LoadFromVFS(resourceManager, &archive->files[1], DUAL_FILTER_NEAREST, &texture_1);
-    DUAL_Model_Load_FromVFS(resourceManager, &archive->files[2], &model_0, &matCount, &mats);
-    DUAL_Model_Load_FromVFS(resourceManager, &archive->files[3], &model_1, &matCount, &mats);
-    DUAL_Model_Load_FromVFS(resourceManager, &archive->files[4], &model_2, &matCount, &mats);
+    // Chargement des ressources
+    DUAL_Model* model_0 = DUAL_ResourceManager_GetModel(resourceManager, "cardboard_box_1.fbx");
+    DUAL_Model* model_1 = DUAL_ResourceManager_GetModel(resourceManager, "cardboard_box_2.fbx");
+    DUAL_Model* model_2 = DUAL_ResourceManager_GetModel(resourceManager, "cardboard_box_2_1.fbx");
 
     if (!model_0 || !model_1 || !model_2) {
         close_app("Failed to load a model", app);
