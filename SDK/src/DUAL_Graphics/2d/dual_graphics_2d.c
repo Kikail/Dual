@@ -49,7 +49,7 @@ DUAL_Result DUAL_Renderer2D_Create(DUAL_App* app, DUAL_Renderer2D** out_renderer
     glEnableVertexAttribArray(2);
     glBindVertexArray(0);
 
-    renderer->camera.position = (DUAL_Vec2){0.0f, 0.0f};
+    renderer->camera.position = (Vector2){0.0f, 0.0f};
     renderer->camera.zoom = 1.0f;
     renderer->camera.rotation = 0.0f;
 
@@ -73,9 +73,9 @@ void DUAL_Renderer2D_FlushBatch(DUAL_Renderer2D* renderer) {
 
     int32_t w, h;
     DUAL_GetScreenDimensions(renderer->app, &w, &h);
-    DUAL_Mat4 projection = DUAL_Mat4_Ortho(0.0f, (float)w, (float)h, 0.0f, -1.0f, 1.0f);
+    Matrix4 projection = Matrix4_Ortho(0.0f, (float)w, (float)h, 0.0f, -1.0f, 1.0f);
 
-    DUAL_Mat4 view = DUAL_Camera2D_GetViewMatrix(&renderer->camera);
+    Matrix4 view = DUAL_Camera2D_GetViewMatrix(&renderer->camera);
 
     DUAL_Shader_setMat4(renderer->current_shader, "uProjection", projection);
     DUAL_Shader_setMat4(renderer->current_shader, "uView", view);
@@ -140,13 +140,13 @@ void DUAL_DrawRect(DUAL_Renderer2D* renderer, DUAL_Rect rect, DUAL_Color couleur
     float w = rect.largeur;
     float h = rect.hauteur;
 
-    DUAL_Vec2 p0 = { x,     y };
-    DUAL_Vec2 p1 = { x + w, y };
-    DUAL_Vec2 p2 = { x + w, y + h };
-    DUAL_Vec2 p3 = { x,     y + h };
+    Vector2 p0 = { x,     y };
+    Vector2 p1 = { x + w, y };
+    Vector2 p2 = { x + w, y + h };
+    Vector2 p3 = { x,     y + h };
 
     // Coordonnées secrètes pour forcer le shader en mode "Rectangle plein"
-    DUAL_Vec2 uv_neutre = { -2.0f, -2.0f };
+    Vector2 uv_neutre = { -2.0f, -2.0f };
     uint32_t idx = renderer->vertex_count;
 
     renderer->vertex_buffer[idx++] = (Vertex2D){ p0, uv_neutre, couleur };
@@ -182,15 +182,15 @@ void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, DUAL_Circle cercle, DUAL_
     float x1 = cercle.centre.x + cercle.rayon;
     float y1 = cercle.centre.y + cercle.rayon;
 
-    DUAL_Vec2 p0 = { x0, y0 };
-    DUAL_Vec2 p1 = { x1, y0 };
-    DUAL_Vec2 p2 = { x1, y1 };
-    DUAL_Vec2 p3 = { x0, y1 };
+    Vector2 p0 = { x0, y0 };
+    Vector2 p1 = { x1, y0 };
+    Vector2 p2 = { x1, y1 };
+    Vector2 p3 = { x0, y1 };
 
-    DUAL_Vec2 uv0 = { -1.0f, -1.0f };
-    DUAL_Vec2 uv1 = {  1.0f, -1.0f };
-    DUAL_Vec2 uv2 = {  1.0f,  1.0f };
-    DUAL_Vec2 uv3 = { -1.0f,  1.0f };
+    Vector2 uv0 = { -1.0f, -1.0f };
+    Vector2 uv1 = {  1.0f, -1.0f };
+    Vector2 uv2 = {  1.0f,  1.0f };
+    Vector2 uv3 = { -1.0f,  1.0f };
 
     uint32_t idx = renderer->vertex_count;
 

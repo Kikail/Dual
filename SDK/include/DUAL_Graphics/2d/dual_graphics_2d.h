@@ -35,8 +35,8 @@ typedef struct DUAL_ResourceManager DUAL_ResourceManager;
 typedef struct DUAL_Texture DUAL_Texture;
 
 typedef struct Vertex2D{
-    DUAL_Vec2 position;
-    DUAL_Vec2 tex_coords;
+    Vector2 position;
+    Vector2 tex_coords;
     DUAL_Color couleur;
 } Vertex2D;
 
