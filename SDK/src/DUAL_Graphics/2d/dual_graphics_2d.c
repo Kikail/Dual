@@ -6,7 +6,6 @@
 
 /* Inclusion de nos modules */
 #include "../../../include/DUAL_Graphics/2d/dual_graphics_2d.h"
-#include "../../../include/DUAL_Math/dual_math.h"
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"

@@ -19,7 +19,6 @@
 #include "stb_truetype.h"
 #include "../../DUAL_Core/dual_core.h"
 #include "../../DUAL_Core/dual_enums.h"
-#include "../../DUAL_Math/dual_math.h"
 #include "camera2d.h"
 #include "../shader.h"
 

@@ -5,13 +5,9 @@
 #ifndef DUAL_CAMERA3D_H
 #define DUAL_CAMERA3D_H
 
-#include "../../DUAL_Math/dual_math.h"
 #include "../../DUAL_Core/dual_enums.h"
-
-#define DUAL_VECTOR_UP (DUAL_Vec3){0.0,1.0,0.0}
-#define DUAL_VECTOR_DOWN (DUAL_Vec3){0.0,-1.0,0.0}
-#define DUAL_VECTOR_FRONT (DUAL_Vec3){0.0,0.0,-1.0}
-#define DUAL_VECTOR_BACK (DUAL_Vec3){0.0,0.0,1.0}
+#include "core/Matrix4.h"
+#include "core/Vector3.h"
 
 #define DUAL_CAMERA_YAW (90.0)
 #define DUAL_CAMERA_PITCH (0.0f)
@@ -20,11 +16,11 @@
 #define DUAL_CAMERA_ZOOM (45.0)
 
 typedef struct DUAL_Camera3D {
-    DUAL_Vec3 position;
-    DUAL_Vec3 front;
-    DUAL_Vec3 up;
-    DUAL_Vec3 right;
-    DUAL_Vec3 worldUp;
+    Vector3 position;
+    Vector3 front;
+    Vector3 up;
+    Vector3 right;
+    Vector3 worldUp;
     float yaw;
     float pitch;
     float movementSpeed;
@@ -32,12 +28,12 @@ typedef struct DUAL_Camera3D {
     float zoom;
 }DUAL_Camera3D;
 
-DUAL_Camera3D DUAL_Camera3D_Create(DUAL_Vec3 pos, DUAL_Vec3 up, DUAL_Vec3 front, float yaw, float pitch, float movementSpeed, float mouseSensitivity, float zoom);
-DUAL_Mat4 DUAL_Camera3D_GetViewMatrix(DUAL_Camera3D* cam);
+DUAL_Camera3D DUAL_Camera3D_Create(Vector3 pos, Vector3 up, Vector3 front, float yaw, float pitch, float movementSpeed, float mouseSensitivity, float zoom);
+Matrix4 DUAL_Camera3D_GetViewMatrix(DUAL_Camera3D* cam);
 void DUAL_Camera3D_ProcessKeyboard(DUAL_Camera3D* cam ,CameraMovement direction ,float deltaTime);
 void DUAL_Camera3D_ProcessMouseMovement(DUAL_Camera3D* cam, float xoffset, float yoffset);
 void DUAL_Camera3D_ProcessMouseScroll(DUAL_Camera3D* cam, float yoffset);
 void DUAL_Camera3D_UpdateCameraVectors(DUAL_Camera3D* cam);
-void DUAL_Camera3D_LookAt(DUAL_Camera3D* cam, DUAL_Vec3 target);
+void DUAL_Camera3D_LookAt(DUAL_Camera3D* cam, Vector3 target);
 
 #endif //DUAL_CAMERA3D_H

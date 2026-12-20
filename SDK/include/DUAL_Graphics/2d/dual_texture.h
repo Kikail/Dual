@@ -9,7 +9,6 @@
 
 #include "DUAL_Core/dual_color.h"
 #include "DUAL_Core/dual_enums.h"
-#include "DUAL_Math/dual_math.h"
 #include "dual_graphics_2d.h"
 #include "DUAL_Core/dual_file.h"
 #include "glad/glad.h"

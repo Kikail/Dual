@@ -1,7 +1,6 @@
 #ifndef DUAL_CAMERA_2D_H
 #define DUAL_CAMERA_2D_H
 
-#include "../../DUAL_Math/dual_math.h"
 #include "core/Matrix4.h"
 #include "core/Vector2.h"
 

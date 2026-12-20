@@ -5,7 +5,9 @@
 
 #include <math.h>
 
-DUAL_Camera3D DUAL_Camera3D_Create(DUAL_Vec3 pos, DUAL_Vec3 up, DUAL_Vec3 front, float yaw, float pitch, float movementSpeed, float mouseSensitivity, float zoom) {
+#include "core/MathUtils.h"
+
+DUAL_Camera3D DUAL_Camera3D_Create(Vector3 pos, Vector3 up, Vector3 front, float yaw, float pitch, float movementSpeed, float mouseSensitivity, float zoom) {
     DUAL_Camera3D newCamera;
     newCamera.position = pos;
     newCamera.up = up;
@@ -19,19 +21,19 @@ DUAL_Camera3D DUAL_Camera3D_Create(DUAL_Vec3 pos, DUAL_Vec3 up, DUAL_Vec3 front,
     DUAL_Camera3D_UpdateCameraVectors(&newCamera);
     return newCamera;
 }
-DUAL_Mat4 DUAL_Camera3D_GetViewMatrix(DUAL_Camera3D* cam){
-    return DUAL_Mat4_LookAt(cam->position, DUAL_Vec3_Add(cam->position, cam->front), cam->up);
+Matrix4 DUAL_Camera3D_GetViewMatrix(DUAL_Camera3D* cam){
+    return Matrix4_LookAt(cam->position, Vector3_Add(cam->position, cam->front), cam->up);
 }
 void DUAL_Camera3D_ProcessKeyboard(DUAL_Camera3D* cam, CameraMovement direction, float deltaTime){
     float velocity = cam->movementSpeed * deltaTime;
     if (direction == CAMERA_MOVEMENT_FORWARD)
-        cam->position = DUAL_Vec3_Add(cam->position, DUAL_Vec3_Scale(cam->front, velocity));
+        cam->position = Vector3_Add(cam->position, Vector3_Scale(cam->front, velocity));
     if (direction == CAMERA_MOVEMENT_BACKWARD)
-        cam->position = DUAL_Vec3_Sub(cam->position, DUAL_Vec3_Scale(cam->front, velocity));
+        cam->position = Vector3_Sub(cam->position, Vector3_Scale(cam->front, velocity));
     if (direction == CAMERA_MOVEMENT_LEFT)
-        cam->position =  DUAL_Vec3_Sub(cam->position, DUAL_Vec3_Scale(cam->right, velocity));
+        cam->position =  Vector3_Sub(cam->position, Vector3_Scale(cam->right, velocity));
     if (direction == CAMERA_MOVEMENT_RIGHT)
-        cam->position = DUAL_Vec3_Add(cam->position, DUAL_Vec3_Scale(cam->right, velocity));
+        cam->position = Vector3_Add(cam->position, Vector3_Scale(cam->right, velocity));
 }
 void DUAL_Camera3D_ProcessMouseMovement(DUAL_Camera3D* cam, float xoffset, float yoffset){
     xoffset *= cam->mouseSensitivity;
@@ -49,22 +51,22 @@ void DUAL_Camera3D_ProcessMouseScroll(DUAL_Camera3D* cam, float yoffset){
     if (cam->zoom > 45.0f)
         cam->zoom = 45.0f;
 }
-void DUAL_Camera3D_LookAt(DUAL_Camera3D* cam, DUAL_Vec3 target) {
-    DUAL_Vec3 direction = DUAL_Vec3_Normalize(DUAL_Vec3_Sub(target, cam->position));
+void DUAL_Camera3D_LookAt(DUAL_Camera3D* cam, Vector3 target) {
+    Vector3 direction = Vector3_Normalize(Vector3_Sub(target, cam->position));
     cam->pitch = asinf(direction.y) * (180.0f / M_PI);
     cam->yaw = atan2f(direction.z, direction.x) * (180.0f / M_PI);
     DUAL_Camera3D_UpdateCameraVectors(cam);
 }
 void DUAL_Camera3D_UpdateCameraVectors(DUAL_Camera3D* cam) {
-    DUAL_Vec3 front;
-    float yawRad = DUAL_RAD(cam->yaw);
-    float pitchRad = DUAL_RAD(cam->pitch);
+    Vector3 front;
+    float yawRad = CMATHS_DEG2RAD * cam->yaw;
+    float pitchRad = CMATHS_DEG2RAD * cam->pitch;
 
     front.x = cos(yawRad) * cosf(pitchRad);
     front.y = sinf(pitchRad);
     front.z = sinf(yawRad) * cosf(pitchRad);
 
-    cam->front = DUAL_Vec3_Normalize(front);
-    cam->right = DUAL_Vec3_Normalize(DUAL_Vec3_Cross(cam->front, cam->worldUp));
-    cam->up    = DUAL_Vec3_Normalize(DUAL_Vec3_Cross(cam->right, cam->front));
+    cam->front = Vector3_Normalize(front);
+    cam->right = Vector3_Normalize(Vector3_Cross(cam->front, cam->worldUp));
+    cam->up    = Vector3_Normalize(Vector3_Cross(cam->right, cam->front));
 }
