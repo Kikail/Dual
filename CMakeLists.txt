@@ -16,6 +16,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(data_structures)
 
+FetchContent_Declare(
+        cmaths
+        GIT_REPOSITORY https://github.com/Kikail/cmaths.git
+        GIT_TAG        main
+)
+FetchContent_MakeAvailable(cmaths)
+
 # =====================================================
 # RESOURCES PATH
 # =====================================================
@@ -83,6 +90,11 @@ target_include_directories(Dual PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/SDK/thirdparty
 )
 
+target_link_libraries(Dual PUBLIC
+        data_structures
+        cmaths
+)
+
 target_link_libraries(Dual PRIVATE
         ${GLFW_LIBRARIES}
         ${OPUS_LIBRARIES}
@@ -91,7 +103,6 @@ target_link_libraries(Dual PRIVATE
         m
         pthread
         dl
-        data_structures
 )
 
 # ========================================================================
@@ -112,7 +123,7 @@ add_library(game SHARED Jeux/Jeu2/game.c)
 target_include_directories(game PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/SDK/include
 )
-target_link_libraries(game PRIVATE data_structures Dual)
+target_link_libraries(game PRIVATE data_structures cmaths Dual)
 set_target_properties(game PROPERTIES PREFIX "")
 set(CLE_USB "/home/killian/Desktop/Games/DUAL_FPS_Game")
 add_custom_command(TARGET game POST_BUILD
@@ -133,7 +144,7 @@ macro(add_dual_test test_name source_file)
             ${CMAKE_CURRENT_SOURCE_DIR}/SDK/include
             ${CMAKE_CURRENT_SOURCE_DIR}/SDK/thirdparty
     )
-    target_link_libraries(${test_name} PRIVATE Dual ${GLFW_LIBRARIES} OpenGL::GL assimp::assimp m pthread dl data_structures)
+    target_link_libraries(${test_name} PRIVATE Dual ${GLFW_LIBRARIES} OpenGL::GL assimp::assimp m pthread dl data_structures cmaths)
 endmacro()
 
 add_dual_test(test_core Jeux/Testing/test_core.c)
