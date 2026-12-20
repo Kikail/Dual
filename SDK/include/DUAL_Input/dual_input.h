@@ -16,6 +16,7 @@
 #include "../DUAL_Core/dual_core.h"
 #include "../DUAL_Core/dual_enums.h"
 #include "../DUAL_Math/dual_math.h"
+#include "core/Vector2.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -36,7 +37,7 @@ typedef struct DUAL_InputManager DUAL_InputManager;
  */
 typedef struct DUAL_TouchState {
     DUAL_TouchPhase phase;    /**< Phase actuelle du contact tactile. */
-    DUAL_Vec2       position; /**< Position du contact, en coordonnées écran (pixels). */
+    Vector2       position; /**< Position du contact, en coordonnées écran (pixels). */
 } DUAL_TouchState;
 
 #define MAX_INPUT_SIZE 256
@@ -122,7 +123,7 @@ bool DUAL_IsButtonReleased(const DUAL_InputManager* input, DUAL_Button bouton);
  * @param joystick Identifiant du joystick à interroger.
  * @return Position normalisée du joystick.
  */
-DUAL_Vec2 DUAL_GetJoystickAxis(const DUAL_InputManager* input, DUAL_JoystickID joystick);
+Vector2 DUAL_GetJoystickAxis(const DUAL_InputManager* input, DUAL_JoystickID joystick);
 
 /**
  * @brief Configure la taille de la zone morte appliquée à un joystick analogique.

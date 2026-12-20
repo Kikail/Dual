@@ -17,7 +17,7 @@ struct DUAL_InputManager {
 
     int mapping_clavier[DUAL_BUTTON_COUNT];
 
-    DUAL_Vec2 joystick_axes;
+    Vector2 joystick_axes;
     float     joystick_deadzone;
 
     DUAL_TextInputBuffer text_buffer_input;
@@ -217,8 +217,8 @@ bool DUAL_IsButtonReleased(const DUAL_InputManager* input, DUAL_Button bouton) {
     return (!input->current_buttons[bouton] && input->previous_buttons[bouton]);
 }
 
-DUAL_Vec2 DUAL_GetJoystickAxis(const DUAL_InputManager* input, DUAL_JoystickID joystick) {
-    DUAL_Vec2 v_zero = {0.0f, 0.0f};
+Vector2 DUAL_GetJoystickAxis(const DUAL_InputManager* input, DUAL_JoystickID joystick) {
+    Vector2 v_zero = {0.0f, 0.0f};
     if (!input || joystick != DUAL_JOYSTICK_PRINCIPAL) return v_zero;
     return input->joystick_axes;
 }
