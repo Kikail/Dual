@@ -10,7 +10,7 @@
 
 #include "DUAL_Core/dual_core.h"
 
-Particle Particle_Create(DUAL_Vec3 position, DUAL_Vec3 velocity, DUAL_Color color, DUAL_Vec3 size, float life) {
+Particle Particle_Create(Vector3 position, Vector3 velocity, DUAL_Color color, Vector3 size, float life) {
     Particle particle;
     particle.position = position;
     particle.velocity = velocity;
@@ -43,11 +43,13 @@ void ParticleSystem_Clean(ParticleSystem* particles) {
     free(particles->particles);
     free(particles->emitter);
 }
+#pragma push_macro("Vector3")
+#undef Vector3
 ParticleEmitter* ParticleEmitter_Init(
-    DUAL_Vec3 (*init_position_function)(void),
-    DUAL_Vec3 (*init_scale)(void),
+    Vector3 (*init_position_function)(void),
+    Vector3 (*init_scale)(void),
     DUAL_Color (*init_color)(void),
-    DUAL_Vec3 (*init_velocity)(void),
+    Vector3 (*init_velocity)(void),
     float (*init_lifetime)(void),
     void (*particle_over_time)(struct ParticleEmitter* emitter, Particle* particles, unsigned int nbParticles, float deltaTime),
     Particle* particles,
@@ -107,6 +109,8 @@ ParticleEmitter* ParticleEmitter_Init(
 
     return emitter;
 }
+#pragma pop_macro("Vector3")
+
 void ParticleEmitter_Update(ParticleEmitter* emitter, Particle* particles, unsigned int nbParticles, float deltaTime) {
     if (emitter->particle_over_time != NULL) emitter->particle_over_time(emitter, particles, nbParticles, deltaTime);
 

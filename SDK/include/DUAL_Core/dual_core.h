@@ -20,7 +20,6 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
-#include "../DUAL_Math/dual_math.h"
 #include "dual_color.h"
 #include "dual_enums.h"
 
