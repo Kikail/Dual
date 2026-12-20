@@ -86,7 +86,7 @@ void DUAL_Font_Destroy(void* f) {
     }
 }
 
-void DUAL_DrawText(DUAL_Renderer2D* renderer, const DUAL_Font* font, const char* texte, DUAL_Vec2 position, DUAL_Color couleur) {
+void DUAL_DrawText(DUAL_Renderer2D* renderer, const DUAL_Font* font, const char* texte, Vector2 position, DUAL_Color couleur) {
     if (!renderer || !font || !texte) return;
 
     float x = position.x;

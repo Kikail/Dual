@@ -44,7 +44,7 @@ void DUAL_Font_Destroy(void* font);
  * @param position Position du coin supérieur gauche du texte, en coordonnées monde.
  * @param couleur Couleur du texte.
  */
-void DUAL_DrawText(DUAL_Renderer2D* renderer, const DUAL_Font* font,const char* texte, DUAL_Vec2 position, DUAL_Color couleur);
+void DUAL_DrawText(DUAL_Renderer2D* renderer, const DUAL_Font* font,const char* texte, Vector2 position, DUAL_Color couleur);
 
 /**
  * @brief Calcule la taille (largeur, hauteur) qu'occuperait une chaîne de texte
