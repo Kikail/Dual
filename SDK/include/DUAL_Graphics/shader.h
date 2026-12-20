@@ -7,6 +7,9 @@
 
 #include <stdbool.h>
 #include "../DUAL_Math/dual_math.h"
+#include "core/Matrix4.h"
+#include "core/Vector2.h"
+#include "core/Vector3.h"
 #include "DUAL_Core/dual_core.h"
 #include "DUAL_Core/dual_enums.h"
 
@@ -24,11 +27,11 @@ void DUAL_Shader_clean(DUAL_Shader* shader);
 void DUAL_Shader_setBool(DUAL_Shader* shader, char* name, bool value);
 void DUAL_Shader_setInt(DUAL_Shader* shader, char* name, int value);
 void DUAL_Shader_setFloat(DUAL_Shader* shader, char* name, float value);
-void DUAL_Shader_setVec2(DUAL_Shader* shader, char* name, DUAL_Vec2 value);
-void DUAL_Shader_setVec3(DUAL_Shader* shader, char* name, DUAL_Vec3 value);
+void DUAL_Shader_setVec2(DUAL_Shader* shader, char* name, Vector2 value);
+void DUAL_Shader_setVec3(DUAL_Shader* shader, char* name, Vector3 value);
 void DUAL_Shader_setVec4(DUAL_Shader* shader, char* name, DUAL_Vec4 value);
 void DUAL_Shader_setColor(DUAL_Shader* shader, char* name, DUAL_Color value);
-void DUAL_Shader_setMat4(DUAL_Shader* shader, char* name, DUAL_Mat4 value);
+void DUAL_Shader_setMat4(DUAL_Shader* shader, char* name, Matrix4 value);
 void DUAL_Shader_setMat4Array(DUAL_Shader* shader, char* name, int count, const DUAL_Mat4* values);
 
 #endif //DUAL_SHADER_H

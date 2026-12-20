@@ -182,11 +182,11 @@ void DUAL_Shader_setFloat(DUAL_Shader* shader, char* name, float value) {
     glUniform1f(glGetUniformLocation(shader->shaderID, name), value);
 }
 
-void DUAL_Shader_setVec2(DUAL_Shader* shader, char* name, DUAL_Vec2 value) {
+void DUAL_Shader_setVec2(DUAL_Shader* shader, char* name, Vector2 value) {
     glUniform2fv(glGetUniformLocation(shader->shaderID, name), 1, (float[2]){value.x, value.y});
 }
 
-void DUAL_Shader_setVec3(DUAL_Shader* shader, char* name, DUAL_Vec3 value) {
+void DUAL_Shader_setVec3(DUAL_Shader* shader, char* name, Vector3 value) {
     glUniform3fv(glGetUniformLocation(shader->shaderID, name), 1, (float[3]){value.x, value.y, value.z});
 }
 
@@ -197,9 +197,7 @@ void DUAL_Shader_setVec4(DUAL_Shader* shader, char* name, DUAL_Vec4 value) {
 void DUAL_Shader_setColor(DUAL_Shader* shader, char* name, DUAL_Color value) {
     glUniform4fv(glGetUniformLocation(shader->shaderID, name), 1, (float[4]){value.r, value.g, value.b, value.a});
 }
-
-
-void DUAL_Shader_setMat4(DUAL_Shader* shader, char* name, DUAL_Mat4 value) {
+void DUAL_Shader_setMat4(DUAL_Shader* shader, char* name, Matrix4 value) {
     glUniformMatrix4fv(glGetUniformLocation(shader->shaderID, name), 1, GL_FALSE, value.m);
 }
 void DUAL_Shader_setMat4Array(DUAL_Shader* shader, char* name, int count, const DUAL_Mat4* values) {

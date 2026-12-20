@@ -2,20 +2,22 @@
 #define DUAL_CAMERA_2D_H
 
 #include "../../DUAL_Math/dual_math.h"
+#include "core/Matrix4.h"
+#include "core/Vector2.h"
 
 typedef struct DUAL_Camera2D{
-    DUAL_Vec2 position;
+    Vector2 position;
     float     zoom;
     float     rotation;
-    DUAL_Vec2 offset;
+    Vector2 offset;
 } DUAL_Camera2D;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void DUAL_Camera2D_Init(DUAL_Camera2D* camera, DUAL_Vec2 offset);
-DUAL_Mat4 DUAL_Camera2D_GetViewMatrix(DUAL_Camera2D* camera);
+void DUAL_Camera2D_Init(DUAL_Camera2D* camera, Vector2 offset);
+Matrix4 DUAL_Camera2D_GetViewMatrix(DUAL_Camera2D* camera);
 
 #ifdef __cplusplus
 }
