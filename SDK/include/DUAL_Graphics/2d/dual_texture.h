@@ -32,9 +32,9 @@ typedef struct DUAL_Texture{
  */
 typedef struct DUAL_SpriteParams {
     DUAL_Texture* texture;        /**< Texture source à dessiner. */
-    DUAL_Vec2     position;       /**< Position du sprite dans l'espace monde 2D. */
-    DUAL_Vec2     origine;        /**< Point de pivot du sprite, en pixels, relatif au coin supérieur gauche. */
-    DUAL_Vec2     echelle;        /**< Facteur d'échelle sur chaque axe (1.0 = taille native). */
+    Vector2     position;       /**< Position du sprite dans l'espace monde 2D. */
+    Vector2     origine;        /**< Point de pivot du sprite, en pixels, relatif au coin supérieur gauche. */
+    Vector2     echelle;        /**< Facteur d'échelle sur chaque axe (1.0 = taille native). */
     DUAL_Rect     rect_source;    /**< Sous-rectangle de la texture à dessiner (utile pour les spritesheets). */
     float         rotation_radians; /**< Angle de rotation autour de l'origine, en radians. */
     DUAL_Color    teinte;         /**< Couleur de multiplication appliquée au sprite. */

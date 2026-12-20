@@ -122,15 +122,15 @@ void DUAL_DrawSprite(DUAL_Renderer2D* renderer, const DUAL_SpriteParams* params)
     w *= params->echelle.x;
     h *= params->echelle.y;
 
-    DUAL_Vec2 p0 = { -params->origine.x, -params->origine.y };
-    DUAL_Vec2 p1 = { w - params->origine.x, -params->origine.y };
-    DUAL_Vec2 p2 = { w - params->origine.x, h - params->origine.y };
-    DUAL_Vec2 p3 = { -params->origine.x, h - params->origine.y };
+    Vector2 p0 = { -params->origine.x, -params->origine.y };
+    Vector2 p1 = { w - params->origine.x, -params->origine.y };
+    Vector2 p2 = { w - params->origine.x, h - params->origine.y };
+    Vector2 p3 = { -params->origine.x, h - params->origine.y };
 
     if (params->rotation_radians != 0.0f) {
         float cos_r = cosf(params->rotation_radians);
         float sin_r = sinf(params->rotation_radians);
-        #define ROTATE(p) (DUAL_Vec2){ p.x * cos_r - p.y * sin_r, p.x * sin_r + p.y * cos_r }
+        #define ROTATE(p) (Vector2){ p.x * cos_r - p.y * sin_r, p.x * sin_r + p.y * cos_r }
         p0 = ROTATE(p0); p1 = ROTATE(p1); p2 = ROTATE(p2); p3 = ROTATE(p3);
     }
 
