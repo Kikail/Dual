@@ -7,25 +7,26 @@
 #include <stdint.h>
 
 #include "dual_graphics_3d.h"
+#include "core/Quaternion.h"
 #include "DUAL_Graphics/2d/dual_texture.h"
-#include "DUAL_Math/dual_math.h"
+#include "geo/AABB.h"
 #include "hashtable/hashtable.h"
 
 #define MAX_BONES 100
 #define MAX_BONE_INFLUENCE 4
 
 typedef struct KeyPosition{
-    DUAL_Vec3 position;
+    Vector3 position;
     float timeStamp;
 }KeyPosition;
 
 typedef struct KeyRotation{
-    DUAL_Quat orientation;
+    Quaternion orientation;
     float timeStamp;
 }KeyRotation;
 
 typedef struct KeyScale{
-    DUAL_Vec3 scale;
+    Vector3 scale;
     float timeStamp;
 }KeyScale;
 
@@ -37,22 +38,22 @@ typedef struct Bone{
     int m_NumRotations;
     int m_NumScalings;
 
-    DUAL_Mat4 m_LocalTransform;
+    Matrix4 m_LocalTransform;
     char* m_Name;
     int m_ID;
 }Bone;
 
 typedef struct AssimpNodeData {
-    DUAL_Mat4 transformation;
+    Matrix4 transformation;
     char* name;
     int childrenCount;
     struct AssimpNodeData* children;
 }AssimpNodeData;
 
 typedef struct Vertex3D{
-    DUAL_Vec3 position;
-    DUAL_Vec3 normale;
-    DUAL_Vec2 tex_coords;
+    Vector3 position;
+    Vector3 normale;
+    Vector2 tex_coords;
     float   m_Weights[MAX_BONE_INFLUENCE];
     int32_t m_BoneIDs[MAX_BONE_INFLUENCE];
 } Vertex3D;
@@ -60,7 +61,7 @@ typedef struct Vertex3D{
 typedef struct BoneInfo{
     char* name;
     int id;
-    DUAL_Mat4 offset;
+    Matrix4 offset;
 } BoneInfo;
 
 typedef struct DUAL_Mesh{
@@ -76,7 +77,7 @@ typedef struct DUAL_Material{
 typedef struct DUAL_Model{
     DUAL_Mesh* meshes;
     uint32_t   mesh_count;
-    DUAL_AABB  bounding_box_local;
+    AABB bounding_box_local;
 
     DUAL_Material** materials;
     unsigned int material_count;
@@ -102,7 +103,7 @@ typedef struct Animation{
 }Animation;
 
 typedef struct Animator{
-    DUAL_Mat4 m_FinalBoneMatrices[MAX_BONES];
+    Matrix4 m_FinalBoneMatrices[MAX_BONES];
     Animation* m_CurrentAnimation;
     float m_CurrentTime;
     float m_DeltaTime;
@@ -122,7 +123,7 @@ typedef struct DUAL_Animated_Model{
 
 DUAL_Result DUAL_Model_Load(DUAL_ResourceManager* resources, const char* chemin_fichier, DUAL_Model** out_model, unsigned int* out_material_count, DUAL_Material*** out_materials);
 void DUAL_Model_Destroy(void* model);
-DUAL_AABB DUAL_Model_GetBoundingBox(const DUAL_Model* model);
+AABB DUAL_Model_GetBoundingBox(const DUAL_Model* model);
 uint32_t DUAL_Model_GetMeshCount(const DUAL_Model* model);
 DUAL_Result DUAL_Material_Create(DUAL_ResourceManager* resources, DUAL_Texture* texture_diffuse, DUAL_Material** out_material);
 void DUAL_Material_Destroy(DUAL_Material* material);
@@ -130,8 +131,8 @@ DUAL_Result DUAL_Animation_Load(const char* path, DUAL_Model* model, Animation**
 void Animator_Init(Animator* animator, Animation* animation);
 void Animator_UpdateAnimation(Animator* animator, float dt);
 void Bone_Update(Bone* bone, float animationTime);
-void DUAL_DrawModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, DUAL_Transform3D transform);
-void DUAL_DrawAnimatedModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, DUAL_Transform3D transform, Animator* animator);
+void DUAL_DrawModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, Transform transform);
+void DUAL_DrawAnimatedModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, Transform transform, Animator* animator);
 DUAL_Result DUAL_AnimatedModel_Create(DUAL_ResourceManager* resources, const char* glb_path, DUAL_Animated_Model** out_animated_model);
 void DUAL_AnimatedModel_PlayAnimation(DUAL_Animated_Model* anim_model, const char* anim_name);
 void DUAL_AnimatedModel_Update(DUAL_Animated_Model* anim_model, float dt);

@@ -11,11 +11,12 @@
 #include "../../../include/DUAL_Graphics/3d/dual_graphics_3d.h"
 #include "../../../include/DUAL_Graphics/2d/dual_graphics_2d.h"
 #include "../../../include/DUAL_Graphics/shader.h"
-#include "../../../include/DUAL_Math/dual_math.h"
 #include "../../../include/DUAL_Core/dual_core.h"
 #include "../../../include/DUAL_Resources/dual_resources.h"
 #include "../../../include/dual_utils.h"
 #include "DUAL_Graphics/2d/dual_texture.h"
+#include "geo/AABB.h"
+#include "geo/Sphere.h"
 
 #define LIGHT_UNIFORMS(i) { \
     "uLights[" #i "].type", "uLights[" #i "].position", "uLights[" #i "].direction", \
@@ -45,7 +46,7 @@ DUAL_Result DUAL_Renderer3D_Create(DUAL_App* app, DUAL_Renderer3D** out_renderer
     DUAL_Shader_load_VS_GEO_FS(&renderer->shaders.shader_billboard, INTERNAL_RESOURCES_SHADERS_PATH "/i_shader_3d_billboard.vs", INTERNAL_RESOURCES_SHADERS_PATH "/i_shader_3d_billboard.gs", INTERNAL_RESOURCES_SHADERS_PATH "/i_shader_3d_billboard.fs", DUAL_SHADER_UNLIT);
 
     renderer->render_mode = DUAL_RENDER_LIT;
-    renderer->camera = DUAL_Camera3D_Create((DUAL_Vec3){0.0f, 0.0f, 0.0f}, DUAL_VECTOR_UP, DUAL_VECTOR_FRONT, DUAL_CAMERA_YAW, DUAL_CAMERA_PITCH, DUAL_CAMERA_SPEED, DUAL_CAMERA_SENSIVITY, DUAL_CAMERA_ZOOM);
+    renderer->camera = DUAL_Camera3D_Create((Vector3){0.0f, 0.0f, 0.0f}, Vector3_Up, Vector3_Forward, DUAL_CAMERA_YAW, DUAL_CAMERA_PITCH, DUAL_CAMERA_SPEED, DUAL_CAMERA_SENSIVITY, DUAL_CAMERA_ZOOM);
     renderer->projection_mode = DUAL_PROJECTION_PERSPECTIVE;
 
     renderer->fov_radians = 1.0471975512f;
@@ -58,18 +59,18 @@ DUAL_Result DUAL_Renderer3D_Create(DUAL_App* app, DUAL_Renderer3D** out_renderer
     float aspect = (h != 0) ? ((float)w / (float)h) : 1.0f;
     float demi_h = renderer->ortho_demi_hauteur;
     float demi_w = demi_h * aspect;
-    renderer->orthographic_projection = DUAL_Mat4_Ortho(-demi_w, demi_w, -demi_h, demi_h, renderer->plan_proche, renderer->plan_lointain);
-    renderer->perspective_projection = DUAL_Mat4_Perspective(renderer->fov_radians, aspect, renderer->plan_proche, renderer->plan_lointain);
+    renderer->orthographic_projection = Matrix4_Ortho(-demi_w, demi_w, -demi_h, demi_h, renderer->plan_proche, renderer->plan_lointain);
+    renderer->perspective_projection = Matrix4_Perspective(renderer->fov_radians, aspect, renderer->plan_proche, renderer->plan_lointain);
 
     renderer->cull_mode = DUAL_CULL_BACK;
 
-    const DUAL_Vec3 billboard_point = {0.0f, 0.0f, 0.0f};
+    const Vector3 billboard_point = {0.0f, 0.0f, 0.0f};
     glGenVertexArrays(1, &renderer->billboard_vao);
     glGenBuffers(1, &renderer->billboard_vbo);
     glBindVertexArray(renderer->billboard_vao);
     glBindBuffer(GL_ARRAY_BUFFER, renderer->billboard_vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(DUAL_Vec3), &billboard_point, GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(DUAL_Vec3), (void*)0);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3), &billboard_point, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vector3), (void*)0);
     glEnableVertexAttribArray(0);
     glBindVertexArray(0);
 
@@ -88,7 +89,7 @@ DUAL_Result DUAL_Renderer3D_Create(DUAL_App* app, DUAL_Renderer3D** out_renderer
     glBindVertexArray(0);
 
     DUAL_Renderer3D_UseShader(renderer, DUAL_SHADER3D_SHADER_DEBUG);
-    DUAL_Shader_setVec3(renderer->current_shader, "uColor", (DUAL_Vec3){1.0f, 1.0f, 1.0f});
+    DUAL_Shader_setVec3(renderer->current_shader, "uColor", (Vector3){1.0f, 1.0f, 1.0f});
     DUAL_Renderer3D_UseShader(renderer, DUAL_SHADER3D_LIT);
 
     *out_renderer = renderer;
@@ -138,7 +139,7 @@ void DUAL_Renderer3D_SetLight(DUAL_Renderer3D* renderer, int32_t index, DUAL_Lig
     renderer->lights[index] = light;
 }
 
-void DUAL_Renderer3D_SetAmbientLight(DUAL_Renderer3D* renderer, DUAL_Vec3 couleur_ambiante) {
+void DUAL_Renderer3D_SetAmbientLight(DUAL_Renderer3D* renderer, Vector3 couleur_ambiante) {
     if (!renderer) return;
     renderer->ambient_light = couleur_ambiante;
 }
@@ -154,7 +155,7 @@ static void FlushDebugLines(DUAL_Renderer3D* debug, DUAL_Renderer3D* renderer) {
     renderer->current_shader = shader;
 
     DUAL_Shader_use(shader);
-    DUAL_Shader_setMat4(shader, "uModel", DUAL_Mat4_Identity());
+    DUAL_Shader_setMat4(shader, "uModel", Matrix4_Identity());
     DUAL_Shader_setMat4(shader, "uView", DUAL_Camera3D_GetViewMatrix(&renderer->camera));
     DUAL_Shader_setMat4(shader, "uProjection", renderer->perspective_projection);
 
@@ -196,7 +197,7 @@ void DUAL_Renderer3D_End(DUAL_Renderer3D* renderer) {
 
 
 
-void DUAL_DrawBillboard(DUAL_Renderer3D* renderer, const DUAL_Texture* texture, DUAL_Transform3D transform, DUAL_Color color) {
+void DUAL_DrawBillboard(DUAL_Renderer3D* renderer, const DUAL_Texture* texture, Transform transform, DUAL_Color color) {
     if (!renderer || !texture) return;
 
     DUAL_Shader* previous_shader = renderer->current_shader;
@@ -211,9 +212,9 @@ void DUAL_DrawBillboard(DUAL_Renderer3D* renderer, const DUAL_Texture* texture, 
     glBindTexture(GL_TEXTURE_2D, DUAL_Texture_GetTextureID(texture));
     glUniform1i(glGetUniformLocation(shader->shaderID, "texture_diffuse"), 0);
 
-    DUAL_Shader_setMat4(shader, "uVP", DUAL_Mat4_Multiply(renderer->perspective_projection, DUAL_Camera3D_GetViewMatrix(&renderer->camera)));
+    DUAL_Shader_setMat4(shader, "uVP", Matrix4_Mul(renderer->perspective_projection, DUAL_Camera3D_GetViewMatrix(&renderer->camera)));
     DUAL_Shader_setVec3(shader, "uCameraPos", renderer->camera.position);
-    DUAL_Shader_setVec2(shader, "uSize", (DUAL_Vec2){ transform.echelle.x, transform.echelle.y });
+    DUAL_Shader_setVec2(shader, "uSize", (Vector2){ transform.scale.x, transform.scale.y });
     DUAL_Shader_setVec3(shader, "uPosition", transform.position);
     DUAL_Shader_setColor(shader, "uColor", color);
 
@@ -276,37 +277,37 @@ DUAL_Camera3D* DUAL_Renderer3D_GetCamera(DUAL_Renderer3D* renderer) {
     return &renderer->camera;
 }
 
-void DUAL_Debug_DrawLine(DUAL_Renderer3D* debug, DUAL_Vec3 start, DUAL_Vec3 end, DUAL_Vec3 color) {
+void DUAL_Debug_DrawLine(DUAL_Renderer3D* debug, Vector3 start, Vector3 end, Vector3 color) {
     if (debug->debug_renderer.count + 2 > debug->debug_renderer.capacity) return;
 
     debug->debug_renderer.vertices[debug->debug_renderer.count++] = (LineVertex){ start, color };
     debug->debug_renderer.vertices[debug->debug_renderer.count++] = (LineVertex){ end, color };
 }
 
-void DUAL_Debug_DrawCircle(DUAL_Renderer3D* debug, DUAL_Vec3 center, float radius, int segments, DUAL_Vec3 color) {
+void DUAL_Debug_DrawCircle(DUAL_Renderer3D* debug, Vector3 center, float radius, int segments, Vector3 color) {
     if (segments <= 0) return;
     const float step = TWO_PI_F / (float)segments;
 
-    DUAL_Vec3 p1 = { center.x + radius, center.y, center.z };
+    Vector3 p1 = { center.x + radius, center.y, center.z };
 
     for (int i = 0; i < segments; i++) {
         float angle = (float)(i + 1) * step;
-        DUAL_Vec3 p2 = { center.x + cosf(angle) * radius, center.y, center.z + sinf(angle) * radius };
+        Vector3 p2 = { center.x + cosf(angle) * radius, center.y, center.z + sinf(angle) * radius };
         DUAL_Debug_DrawLine(debug, p1, p2, color);
         p1 = p2;
     }
 }
 
-static void EmitBoxEdges(DUAL_Renderer3D* debug, const DUAL_Vec3 corners[8], DUAL_Vec3 color) {
+static void EmitBoxEdges(DUAL_Renderer3D* debug, const Vector3 corners[8], Vector3 color) {
     for (int i = 0; i < 12; i++) {
         DUAL_Debug_DrawLine(debug, corners[kBoxEdges[i][0]], corners[kBoxEdges[i][1]], color);
     }
 }
 
-void DUAL_Debug_DrawAABB(DUAL_Renderer3D* debug, DUAL_AABB box, DUAL_Vec3 color) {
-    const DUAL_Vec3 min = box.min;
-    const DUAL_Vec3 max = box.max;
-    const DUAL_Vec3 corners[8] = {
+void DUAL_Debug_DrawAABB(DUAL_Renderer3D* debug, AABB box, Vector3 color) {
+    const Vector3 min = box.min;
+    const Vector3 max = box.max;
+    const Vector3 corners[8] = {
         { min.x, min.y, min.z }, { max.x, min.y, min.z },
         { max.x, min.y, max.z }, { min.x, min.y, max.z },
         { min.x, max.y, min.z }, { max.x, max.y, min.z },
@@ -315,11 +316,11 @@ void DUAL_Debug_DrawAABB(DUAL_Renderer3D* debug, DUAL_AABB box, DUAL_Vec3 color)
     EmitBoxEdges(debug, corners, color);
 }
 
-void DUAL_Debug_DrawSphere(DUAL_Renderer3D* debug, DUAL_Sphere sphere, DUAL_Vec3 color) {
+void DUAL_Debug_DrawSphere(DUAL_Renderer3D* debug, Sphere sphere, Vector3 color) {
     const int segments = 16;
     const float step = TWO_PI_F / (float)segments;
-    const DUAL_Vec3 c = sphere.centre;
-    const float r = sphere.rayon;
+    const Vector3 c = sphere.center;
+    const float r = sphere.radius;
 
     float cos1 = 1.0f, sin1 = 0.0f;
 
@@ -328,16 +329,16 @@ void DUAL_Debug_DrawSphere(DUAL_Renderer3D* debug, DUAL_Sphere sphere, DUAL_Vec3
         float cos2 = cosf(theta2), sin2 = sinf(theta2);
 
         DUAL_Debug_DrawLine(debug,
-            (DUAL_Vec3){ c.x + r * cos1, c.y, c.z + r * sin1 },
-            (DUAL_Vec3){ c.x + r * cos2, c.y, c.z + r * sin2 }, color);
+            (Vector3){ c.x + r * cos1, c.y, c.z + r * sin1 },
+            (Vector3){ c.x + r * cos2, c.y, c.z + r * sin2 }, color);
 
         DUAL_Debug_DrawLine(debug,
-            (DUAL_Vec3){ c.x + r * cos1, c.y + r * sin1, c.z },
-            (DUAL_Vec3){ c.x + r * cos2, c.y + r * sin2, c.z }, color);
+            (Vector3){ c.x + r * cos1, c.y + r * sin1, c.z },
+            (Vector3){ c.x + r * cos2, c.y + r * sin2, c.z }, color);
 
         DUAL_Debug_DrawLine(debug,
-            (DUAL_Vec3){ c.x, c.y + r * cos1, c.z + r * sin1 },
-            (DUAL_Vec3){ c.x, c.y + r * cos2, c.z + r * sin2 }, color);
+            (Vector3){ c.x, c.y + r * cos1, c.z + r * sin1 },
+            (Vector3){ c.x, c.y + r * cos2, c.z + r * sin2 }, color);
 
         cos1 = cos2;
         sin1 = sin2;
@@ -348,8 +349,8 @@ void DUAL_Debug_Render(DUAL_Renderer3D* debug, DUAL_Renderer3D* renderer) {
     FlushDebugLines(debug, renderer);
 }
 
-DUAL_Vec3 DUAL_Mat4_TransformPoint(DUAL_Mat4 m, DUAL_Vec3 v) {
-    DUAL_Vec3 res;
+Vector3 DUAL_Mat4_TransformPoint(DUAL_Mat4 m, Vector3 v) {
+    Vector3 res;
     res.x = m.m[0]*v.x + m.m[4]*v.y + m.m[8]*v.z  + m.m[12];
     res.y = m.m[1]*v.x + m.m[5]*v.y + m.m[9]*v.z  + m.m[13];
     res.z = m.m[2]*v.x + m.m[6]*v.y + m.m[10]*v.z + m.m[14];
@@ -357,37 +358,37 @@ DUAL_Vec3 DUAL_Mat4_TransformPoint(DUAL_Mat4 m, DUAL_Vec3 v) {
 }
 
 
-void DUAL_Debug_Transform(DUAL_Transform3D transform) {
+void DUAL_Debug_Transform(Transform transform) {
     DUAL_Debug_Vec3(transform.position);
-    DUAL_Debug_Vec3(transform.rotation_euler_radians);
-    DUAL_Debug_Vec3(transform.echelle);
+    //DUAL_Debug_Vec3(transform.rotation);
+    DUAL_Debug_Vec3(transform.scale);
     printf("\n");
 }
-void DUAL_Debug_Vec3(DUAL_Vec3 vector) {
+void DUAL_Debug_Vec3(Vector3 vector) {
     printf("(%f, %f, %f)", vector.x, vector.y, vector.z);
 }
 
-DUAL_Mat4 DUAL_BuildModelMatrix(const DUAL_Transform3D* transform) {
-    DUAL_Mat4 rotation = DUAL_Mat4_Identity();
-    if (transform->rotation_euler_radians.x != 0.0f) {
-        rotation = DUAL_Mat4_Rotate((DUAL_Vec3){ 1.0f, 0.0f, 0.0f }, transform->rotation_euler_radians.x);
+Matrix4 DUAL_BuildModelMatrix(const Transform* transform) {
+    Matrix4 rotation = Matrix4_Identity();
+    if (transform->rotation.x != 0.0f) {
+        rotation = Matrix4_Rotate((Vector3){ 1.0f, 0.0f, 0.0f }, transform->rotation.x);
     }
-    if (transform->rotation_euler_radians.y != 0.0f) {
-        rotation = DUAL_Mat4_Multiply(DUAL_Mat4_Rotate((DUAL_Vec3){ 0.0f, 1.0f, 0.0f }, transform->rotation_euler_radians.y), rotation);
+    if (transform->rotation.y != 0.0f) {
+        rotation = Matrix4_Mul(Matrix4_Rotate((Vector3){ 0.0f, 1.0f, 0.0f }, transform->rotation.y), rotation);
     }
-    if (transform->rotation_euler_radians.z != 0.0f) {
-        rotation = DUAL_Mat4_Multiply(DUAL_Mat4_Rotate((DUAL_Vec3){ 0.0f, 0.0f, 1.0f }, transform->rotation_euler_radians.z), rotation);
+    if (transform->rotation.z != 0.0f) {
+        rotation = Matrix4_Mul(Matrix4_Rotate((Vector3){ 0.0f, 0.0f, 1.0f }, transform->rotation.z), rotation);
     }
-    return DUAL_Mat4_Multiply(DUAL_Mat4_Translate(transform->position),
-           DUAL_Mat4_Multiply(rotation, DUAL_Mat4_Scale(transform->echelle)));
+    return Matrix4_Mul(Matrix4_Translate(transform->position),
+           Matrix4_Mul(rotation, Matrix4_ScaleVec(transform->scale)));
 }
 
-void DUAL_Debug_Draw_Model_BoundingBox(DUAL_Renderer3D* debug, DUAL_AABB box, DUAL_Transform3D transform, DUAL_Vec3 color) {
-    const DUAL_Mat4 modelMat = DUAL_BuildModelMatrix(&transform);
+void DUAL_Debug_Draw_Model_BoundingBox(DUAL_Renderer3D* debug, AABB box, Transform transform, Vector3 color) {
+    const Matrix4 modelMat = DUAL_BuildModelMatrix(&transform);
 
-    const DUAL_Vec3 min = box.min;
-    const DUAL_Vec3 max = box.max;
-    DUAL_Vec3 corners[8] = {
+    const Vector3 min = box.min;
+    const Vector3 max = box.max;
+    Vector3 corners[8] = {
         { min.x, min.y, min.z }, { max.x, min.y, min.z },
         { max.x, min.y, max.z }, { min.x, min.y, max.z },
         { min.x, max.y, min.z }, { max.x, max.y, min.z },
@@ -395,7 +396,7 @@ void DUAL_Debug_Draw_Model_BoundingBox(DUAL_Renderer3D* debug, DUAL_AABB box, DU
     };
 
     for (int i = 0; i < 8; i++) {
-        corners[i] = DUAL_Mat4_TransformPoint(modelMat, corners[i]);
+        corners[i] =  Matrix4_TransformPoint(modelMat, corners[i]);
     }
 
     EmitBoxEdges(debug, corners, color);

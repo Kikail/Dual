@@ -6,6 +6,8 @@
 #include <float.h>
 #include <stdlib.h>
 
+#include "core/Quaternion.h"
+#include "core/Transform.h"
 #include "DUAL_Resources/dual_resources.h"
 
 static inline bool NameEq(const char* a, const char* b) {
@@ -37,7 +39,7 @@ static int FindBoneID(const DUAL_Model* model, const char* name) {
     return -1;
 }
 
-static int RegisterBone(DUAL_Model* model, const char* name, DUAL_Mat4 offset) {
+static int RegisterBone(DUAL_Model* model, const char* name, Matrix4 offset) {
     if (model->m_BoneCounter >= model->m_BoneMapCapacity) {
         int capacity = model->m_BoneMapCapacity * 2;
         BoneInfo* grown = realloc(model->m_BoneInfoMap, sizeof(BoneInfo) * capacity);
@@ -52,8 +54,8 @@ static int RegisterBone(DUAL_Model* model, const char* name, DUAL_Mat4 offset) {
     return id;
 }
 
-static DUAL_Mat4 ConvertAssimpMatrix(const struct aiMatrix4x4* from) {
-    DUAL_Mat4 to;
+static Matrix4 ConvertAssimpMatrix(const struct aiMatrix4x4* from) {
+    Matrix4 to;
     to.m[0]  = from->a1; to.m[1]  = from->b1; to.m[2]  = from->c1; to.m[3]  = from->d1;
     to.m[4]  = from->a2; to.m[5]  = from->b2; to.m[6]  = from->c2; to.m[7]  = from->d2;
     to.m[8]  = from->a3; to.m[9]  = from->b3; to.m[10] = from->c3; to.m[11] = from->d3;
@@ -105,35 +107,35 @@ static inline float GetScaleFactor(float lastTimeStamp, float nextTimeStamp, flo
     return (animationTime - lastTimeStamp) / framesDiff;
 }
 
-static DUAL_Mat4 Bone_InterpolatePosition(Bone* bone, float animationTime) {
-    if (bone->m_NumPositions == 1) return DUAL_Mat4_Translate(bone->m_Positions[0].position);
+static Matrix4 Bone_InterpolatePosition(Bone* bone, float animationTime) {
+    if (bone->m_NumPositions == 1) return Matrix4_Translate(bone->m_Positions[0].position);
     int p0 = Bone_GetPositionIndex(bone, animationTime);
     int p1 = p0 + 1;
     float f = GetScaleFactor(bone->m_Positions[p0].timeStamp, bone->m_Positions[p1].timeStamp, animationTime);
-    return DUAL_Mat4_Translate(DUAL_Vec3_Mix(bone->m_Positions[p0].position, bone->m_Positions[p1].position, f));
+    return Matrix4_Translate(Vector3_Lerp(bone->m_Positions[p0].position, bone->m_Positions[p1].position, f));
 }
 
-static DUAL_Mat4 Bone_InterpolateRotation(Bone* bone, float animationTime) {
-    if (bone->m_NumRotations == 1) return DUAL_Quat_ToMat4(DUAL_Quat_Normalize(bone->m_Rotations[0].orientation));
+static Matrix4 Bone_InterpolateRotation(Bone* bone, float animationTime) {
+    if (bone->m_NumRotations == 1) return Quaternion_ToMatrix4(Quaternion_Normalize(bone->m_Rotations[0].orientation));
     int p0 = Bone_GetRotationIndex(bone, animationTime);
     int p1 = p0 + 1;
     float f = GetScaleFactor(bone->m_Rotations[p0].timeStamp, bone->m_Rotations[p1].timeStamp, animationTime);
-    return DUAL_Quat_ToMat4(DUAL_Quat_Normalize(DUAL_Quat_Slerp(bone->m_Rotations[p0].orientation, bone->m_Rotations[p1].orientation, f)));
+    return Quaternion_ToMatrix4(Quaternion_Normalize(Quaternion_Slerp(bone->m_Rotations[p0].orientation, bone->m_Rotations[p1].orientation, f)));
 }
 
-static DUAL_Mat4 Bone_InterpolateScaling(Bone* bone, float animationTime) {
-    if (bone->m_NumScalings == 1) return DUAL_Mat4_Scale(bone->m_Scales[0].scale);
+static Matrix4 Bone_InterpolateScaling(Bone* bone, float animationTime) {
+    if (bone->m_NumScalings == 1) return Matrix4_ScaleVec(bone->m_Scales[0].scale);
     int p0 = Bone_GetScaleIndex(bone, animationTime);
     int p1 = p0 + 1;
     float f = GetScaleFactor(bone->m_Scales[p0].timeStamp, bone->m_Scales[p1].timeStamp, animationTime);
-    return DUAL_Mat4_Scale(DUAL_Vec3_Mix(bone->m_Scales[p0].scale, bone->m_Scales[p1].scale, f));
+    return Matrix4_ScaleVec(Vector3_Lerp(bone->m_Scales[p0].scale, bone->m_Scales[p1].scale, f));
 }
 
 void Bone_Update(Bone* bone, float animationTime) {
-    DUAL_Mat4 translation = Bone_InterpolatePosition(bone, animationTime);
-    DUAL_Mat4 rotation    = Bone_InterpolateRotation(bone, animationTime);
-    DUAL_Mat4 scale       = Bone_InterpolateScaling(bone, animationTime);
-    bone->m_LocalTransform = DUAL_Mat4_Multiply(translation, DUAL_Mat4_Multiply(rotation, scale));
+    Matrix4 translation = Bone_InterpolatePosition(bone, animationTime);
+    Matrix4 rotation    = Bone_InterpolateRotation(bone, animationTime);
+    Matrix4 scale       = Bone_InterpolateScaling(bone, animationTime);
+    bone->m_LocalTransform = Matrix4_Mul(translation, Matrix4_Mul(rotation, scale));
 }
 
 static Bone* Animation_FindBone(Animation* animation, const char* name) {
@@ -202,16 +204,16 @@ static Animation* BuildAnimation(const struct aiScene* scene, const struct aiAni
 
         int boneID = FindBoneID(model, bone->m_Name);
         if (boneID < 0 && register_missing_bones) {
-            boneID = RegisterBone(model, bone->m_Name, DUAL_Mat4_Identity());
+            boneID = RegisterBone(model, bone->m_Name, Matrix4_Identity());
         }
         bone->m_ID = boneID;
-        bone->m_LocalTransform = DUAL_Mat4_Identity();
+        bone->m_LocalTransform = Matrix4_Identity();
 
         bone->m_NumPositions = channel->mNumPositionKeys;
         bone->m_Positions = malloc(sizeof(KeyPosition) * bone->m_NumPositions);
         for (int j = 0; j < bone->m_NumPositions; j++) {
             const struct aiVectorKey* k = &channel->mPositionKeys[j];
-            bone->m_Positions[j].position = (DUAL_Vec3){ k->mValue.x, k->mValue.y, k->mValue.z };
+            bone->m_Positions[j].position = (Vector3){ k->mValue.x, k->mValue.y, k->mValue.z };
             bone->m_Positions[j].timeStamp = (float)k->mTime;
         }
 
@@ -219,7 +221,7 @@ static Animation* BuildAnimation(const struct aiScene* scene, const struct aiAni
         bone->m_Rotations = malloc(sizeof(KeyRotation) * bone->m_NumRotations);
         for (int j = 0; j < bone->m_NumRotations; j++) {
             const struct aiQuatKey* k = &channel->mRotationKeys[j];
-            bone->m_Rotations[j].orientation = (DUAL_Quat){ k->mValue.x, k->mValue.y, k->mValue.z, k->mValue.w };
+            bone->m_Rotations[j].orientation = (Quaternion){ k->mValue.x, k->mValue.y, k->mValue.z, k->mValue.w };
             bone->m_Rotations[j].timeStamp = (float)k->mTime;
         }
 
@@ -227,7 +229,7 @@ static Animation* BuildAnimation(const struct aiScene* scene, const struct aiAni
         bone->m_Scales = malloc(sizeof(KeyScale) * bone->m_NumScalings);
         for (int j = 0; j < bone->m_NumScalings; j++) {
             const struct aiVectorKey* k = &channel->mScalingKeys[j];
-            bone->m_Scales[j].scale = (DUAL_Vec3){ k->mValue.x, k->mValue.y, k->mValue.z };
+            bone->m_Scales[j].scale = (Vector3){ k->mValue.x, k->mValue.y, k->mValue.z };
             bone->m_Scales[j].timeStamp = (float)k->mTime;
         }
     }
@@ -250,8 +252,8 @@ DUAL_Result DUAL_Animation_Load(const char* path, DUAL_Model* model, Animation**
     return DUAL_OK;
 }
 
-static void Animator_CalculateBoneTransform(Animator* animator, const DUAL_Model* model, const AssimpNodeData* node, DUAL_Mat4 parentTransform) {
-    DUAL_Mat4 nodeTransform = node->transformation;
+static void Animator_CalculateBoneTransform(Animator* animator, const DUAL_Model* model, const AssimpNodeData* node, Matrix4 parentTransform) {
+    Matrix4 nodeTransform = node->transformation;
     Bone* bone = Animation_FindBone(animator->m_CurrentAnimation, node->name);
     int boneID = -1;
 
@@ -262,10 +264,10 @@ static void Animator_CalculateBoneTransform(Animator* animator, const DUAL_Model
     }
     if (boneID < 0) boneID = FindBoneID(model, node->name);
 
-    DUAL_Mat4 globalTransformation = DUAL_Mat4_Multiply(parentTransform, nodeTransform);
+    Matrix4 globalTransformation = Matrix4_Mul(parentTransform, nodeTransform);
 
     if (boneID >= 0 && boneID < MAX_BONES) {
-        animator->m_FinalBoneMatrices[boneID] = DUAL_Mat4_Multiply(globalTransformation, model->m_BoneInfoMap[boneID].offset);
+        animator->m_FinalBoneMatrices[boneID] = Matrix4_Mul(globalTransformation, model->m_BoneInfoMap[boneID].offset);
     }
 
     for (int i = 0; i < node->childrenCount; i++) {
@@ -279,7 +281,7 @@ void Animator_Init(Animator* animator, Animation* animation) {
     animator->m_DeltaTime = 0.0f;
     animator->m_Loop = true;
     animator->m_Finished = false;
-    const DUAL_Mat4 identity = DUAL_Mat4_Identity();
+    const Matrix4 identity = Matrix4_Identity();
     for (int i = 0; i < MAX_BONES; i++) {
         animator->m_FinalBoneMatrices[i] = identity;
     }
@@ -302,7 +304,7 @@ void Animator_UpdateAnimation(Animator* animator, float dt) {
     }
 
     animator->m_CurrentTime = time;
-    Animator_CalculateBoneTransform(animator, animation->m_LinkedModel, &animation->m_RootNode, DUAL_Mat4_Identity());
+    Animator_CalculateBoneTransform(animator, animation->m_LinkedModel, &animation->m_RootNode, Matrix4_Identity());
 }
 
 static const struct aiScene* ImportModelScene(const char* path) {
@@ -344,8 +346,8 @@ static DUAL_Result BuildModelFromVFS(DUAL_ResourceManager* resources, const char
         return DUAL_ERROR_OUT_OF_MEMORY;
     }
 
-    DUAL_Vec3 bb_min = {  FLT_MAX,  FLT_MAX,  FLT_MAX };
-    DUAL_Vec3 bb_max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+    Vector3 bb_min = {  FLT_MAX,  FLT_MAX,  FLT_MAX };
+    Vector3 bb_max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
 
     for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
         struct aiString texPath;
@@ -394,9 +396,9 @@ static DUAL_Result BuildModelFromVFS(DUAL_ResourceManager* resources, const char
             SetVertexBoneDataToDefault(vertex);
 
             const struct aiVector3D* p = &mesh->mVertices[v];
-            vertex->position = (DUAL_Vec3){ p->x, p->y, p->z };
-            vertex->normale = normals ? (DUAL_Vec3){ normals[v].x, normals[v].y, normals[v].z } : (DUAL_Vec3){ 0.0f, 1.0f, 0.0f };
-            vertex->tex_coords = uvs ? (DUAL_Vec2){ uvs[v].x, uvs[v].y } : (DUAL_Vec2){ 0.0f, 0.0f };
+            vertex->position = (Vector3){ p->x, p->y, p->z };
+            vertex->normale = normals ? (Vector3){ normals[v].x, normals[v].y, normals[v].z } : (Vector3){ 0.0f, 1.0f, 0.0f };
+            vertex->tex_coords = uvs ? (Vector2){ uvs[v].x, uvs[v].y } : (Vector2){ 0.0f, 0.0f };
 
             if (p->x < bb_min.x) bb_min.x = p->x;
             if (p->x > bb_max.x) bb_max.x = p->x;
@@ -498,8 +500,8 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
         return DUAL_ERROR_OUT_OF_MEMORY;
     }
 
-    DUAL_Vec3 bb_min = {  FLT_MAX,  FLT_MAX,  FLT_MAX };
-    DUAL_Vec3 bb_max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+    Vector3 bb_min = {  FLT_MAX,  FLT_MAX,  FLT_MAX };
+    Vector3 bb_max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
 
     for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
         struct aiString texPath;
@@ -543,9 +545,9 @@ static DUAL_Result BuildModel(DUAL_ResourceManager* resources, const char* chemi
             SetVertexBoneDataToDefault(vertex);
 
             const struct aiVector3D* p = &mesh->mVertices[v];
-            vertex->position = (DUAL_Vec3){ p->x, p->y, p->z };
-            vertex->normale = normals ? (DUAL_Vec3){ normals[v].x, normals[v].y, normals[v].z } : (DUAL_Vec3){ 0.0f, 1.0f, 0.0f };
-            vertex->tex_coords = uvs ? (DUAL_Vec2){ uvs[v].x, uvs[v].y } : (DUAL_Vec2){ 0.0f, 0.0f };
+            vertex->position = (Vector3){ p->x, p->y, p->z };
+            vertex->normale = normals ? (Vector3){ normals[v].x, normals[v].y, normals[v].z } : (Vector3){ 0.0f, 1.0f, 0.0f };
+            vertex->tex_coords = uvs ? (Vector2){ uvs[v].x, uvs[v].y } : (Vector2){ 0.0f, 0.0f };
 
             if (p->x < bb_min.x) bb_min.x = p->x;
             if (p->x > bb_max.x) bb_max.x = p->x;
@@ -692,8 +694,8 @@ void DUAL_Model_Destroy(void* m) {
     free(model);
 }
 
-DUAL_AABB DUAL_Model_GetBoundingBox(const DUAL_Model* model) {
-    if (!model) return (DUAL_AABB){{0,0,0}, {0,0,0}};
+AABB DUAL_Model_GetBoundingBox(const DUAL_Model* model) {
+    if (!model) return (AABB){{0,0,0}, {0,0,0}};
     return model->bounding_box_local;
 }
 
@@ -714,10 +716,10 @@ DUAL_Result DUAL_Material_Create(DUAL_ResourceManager* resources, DUAL_Texture* 
 void DUAL_Material_Destroy(DUAL_Material* material) {
     free(material);
 }
-void DUAL_DrawModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, DUAL_Transform3D transform) {
+void DUAL_DrawModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, Transform transform) {
     DUAL_DrawAnimatedModel(renderer, model, materials, transform, NULL);
 }
-void DUAL_DrawAnimatedModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, DUAL_Transform3D transform, Animator* animator) {
+void DUAL_DrawAnimatedModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, const DUAL_Material** materials, Transform transform, Animator* animator) {
     if (!renderer || !model) return;
 
     if (!materials) materials = (const DUAL_Material**)model->materials;
@@ -725,7 +727,7 @@ void DUAL_DrawAnimatedModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, 
     DUAL_Shader* shader = renderer->current_shader;
     DUAL_Shader_use(shader);
 
-    DUAL_Shader_setMat4(shader, "uModel", DUAL_BuildModelMatrix(&transform));
+    DUAL_Shader_setMat4(shader, "uModel", Transform_ToWorldMatrix4(&transform));
     DUAL_Shader_setMat4(shader, "uView", DUAL_Camera3D_GetViewMatrix(&renderer->camera));
     DUAL_Shader_setMat4(shader, "uProjection", (renderer->projection_mode == DUAL_PROJECTION_PERSPECTIVE) ? renderer->perspective_projection : renderer->orthographic_projection);
 
@@ -844,5 +846,5 @@ void DUAL_AnimatedModel_Destroy(void* am) {
     free(anim_model);
 }
 
-DUAL_Vec3 DUAL_Mat4_TransformPoint(DUAL_Mat4 model_mat, DUAL_Vec3 corner);
+Vector3 DUAL_Mat4_TransformPoint(DUAL_Mat4 model_mat, Vector3 corner);
 

@@ -32,6 +32,6 @@ void DUAL_Shader_setVec3(DUAL_Shader* shader, char* name, Vector3 value);
 void DUAL_Shader_setVec4(DUAL_Shader* shader, char* name, DUAL_Vec4 value);
 void DUAL_Shader_setColor(DUAL_Shader* shader, char* name, DUAL_Color value);
 void DUAL_Shader_setMat4(DUAL_Shader* shader, char* name, Matrix4 value);
-void DUAL_Shader_setMat4Array(DUAL_Shader* shader, char* name, int count, const DUAL_Mat4* values);
+void DUAL_Shader_setMat4Array(DUAL_Shader* shader, char* name, int count, const Matrix4* values);
 
 #endif //DUAL_SHADER_H

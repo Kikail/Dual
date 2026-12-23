@@ -200,6 +200,6 @@ void DUAL_Shader_setColor(DUAL_Shader* shader, char* name, DUAL_Color value) {
 void DUAL_Shader_setMat4(DUAL_Shader* shader, char* name, Matrix4 value) {
     glUniformMatrix4fv(glGetUniformLocation(shader->shaderID, name), 1, GL_FALSE, value.m);
 }
-void DUAL_Shader_setMat4Array(DUAL_Shader* shader, char* name, int count, const DUAL_Mat4* values) {
+void DUAL_Shader_setMat4Array(DUAL_Shader* shader, char* name, int count, const Matrix4* values) {
     glUniformMatrix4fv(glGetUniformLocation(shader->shaderID, name), count, GL_FALSE, (const float*)values);
 }
