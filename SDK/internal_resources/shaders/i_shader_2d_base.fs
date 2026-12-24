@@ -9,7 +9,7 @@ uniform sampler2D uTexture;
 uniform bool uUseTexture;
 
 void main() {
-    // Si les UVs sont forcées pour une forme géométrique plate (Rectangle)
+    // Rectangle plein (coordonnées UV sentinelles < -1.5)
     if (TexCoord.x < -1.5) {
         FragColor = VertexColor;
         return;
@@ -17,18 +17,18 @@ void main() {
 
     if (uUseTexture) {
         FragColor = texture(uTexture, TexCoord) * VertexColor;
-    } else {
-        // Rendu des cercles procéduraux
-        float distance = length(TexCoord);
-        float epaisseur = 0.05;
-        float lissage = 0.01;
-
-        float alpha_ext = 1.0 - smoothstep(1.0 - lissage, 1.0, distance);
-        float alpha_int = smoothstep(1.0 - epaisseur - lissage, 1.0 - epaisseur, distance);
-
-        float final_alpha = alpha_ext * alpha_int;
-
-        if (final_alpha <= 0.0) discard;
-        FragColor = vec4(VertexColor.rgb, VertexColor.a * final_alpha);
+        return;
     }
+
+    // Cercle procédural (espace [-1, 1]) avec lissage adaptatif
+    float dist = length(TexCoord);
+    float aa = max(fwidth(dist), 0.005);
+    float epaisseur = 0.05;
+
+    float alpha_ext = 1.0 - smoothstep(1.0 - aa, 1.0, dist);
+    float alpha_int = smoothstep(1.0 - epaisseur - aa, 1.0 - epaisseur, dist);
+    float final_alpha = alpha_ext * alpha_int;
+
+    if (final_alpha <= 0.001) discard;
+    FragColor = vec4(VertexColor.rgb, VertexColor.a * final_alpha);
 }

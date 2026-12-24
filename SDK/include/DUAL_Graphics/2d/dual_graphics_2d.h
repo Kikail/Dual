@@ -108,19 +108,11 @@ void DUAL_Renderer2D_End(DUAL_Renderer2D* renderer);
  * @param couleur Couleur de remplissage du rectangle.
  */
 void DUAL_DrawRect(DUAL_Renderer2D* renderer, Box2D rect, DUAL_Color couleur);
-
-/**
- * @brief Dessine le contour d'un cercle, sans remplissage.
- *
- * Pratique pour visualiser des zones de collision circulaires en mode débogage.
- *
- * @param renderer Contexte de rendu 2D, doit être entre Begin() et End().
- * @param cercle Cercle à dessiner.
- * @param couleur Couleur du contour.
- * @param segments Nombre de segments utilisés pour approximer le cercle.
- */
-void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, Circle cercle,
-                             DUAL_Color couleur, int32_t segments);
+void DUAL_DrawRectOutline(DUAL_Renderer2D* renderer, Box2D rect, DUAL_Color couleur);
+void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, Circle cercle,DUAL_Color couleur, int32_t segments);
+void DUAL_DrawCircle(DUAL_Renderer2D* renderer, Circle cercle,DUAL_Color couleur, int32_t segments);
+void DUAL_DrawTriangle(DUAL_Renderer2D* renderer, Box2D rect,DUAL_Color couleur);
+void DUAL_DrawTriangleOutine(DUAL_Renderer2D* renderer, Box2D rect,DUAL_Color couleur);
 
 void DUAL_Renderer2D_FlushBatch(DUAL_Renderer2D* renderer);
 

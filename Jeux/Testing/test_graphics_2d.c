@@ -10,6 +10,9 @@
 #include "../../SDK/include/DUAL_Resources/dual_resources.h"
 #include "../../SDK/include/dual_utils.h"
 #include "../../SDK/include/DUAL_Graphics/2d/camera2d.h"
+#include "DUAL_Graphics/2d/dual_font.h"
+#include "DUAL_Graphics/2d/dual_texture.h"
+#include "geo/Circle.h"
 
 // Macro pour simuler notre image de chat de 128x128 en RGBA8
 #define IMAGE_WIDTH  128
@@ -48,72 +51,33 @@ int main() {
     DUAL_App* app = NULL;
     DUAL_AppConfig config = {
         .largeur_ecran = 800,
-        .hauteur_ecran = 480,
+        .hauteur_ecran = 800,
         .plein_ecran = false,
         .fps_cible = 60,
         .titre_fenetre = "DUAL Core Testing",
-        .vsync_actif = false
+        .vsync_actif = false,
+        .screenLayout = DUAL_LAYOUT_NO_SPLIT
     };
     DUAL_Result result = DUAL_Init(&config, &app);
+    DUAL_SetActiveScreen(app, DUAL_SCREEN_MAIN);
     DEBUG_DUAL_RESULT(result);
 
     // On creer le resource manager
     DUAL_ResourceManager* resourceManager = NULL;
     DUAL_ResourceManager_Create(app, &resourceManager);
 
-    // On charge des ressources
-    DUAL_Texture* ambulance = NULL;
-    result = DUAL_Texture_LoadFromFile(resourceManager, "/home/killian/CLionProjects/Dual/Jeux/resources/2D/Cars/ambulance.png", DUAL_FILTER_NEAREST, &ambulance);
-    DEBUG_DUAL_RESULT(result);
-    DUAL_Texture* degrade = NULL;
-    result = DUAL_Texture_LoadFromMemory(resourceManager, get_pixel_image(resourceManager), IMAGE_WIDTH, IMAGE_HEIGHT, DUAL_FILTER_NEAREST, &degrade);
-    DEBUG_DUAL_RESULT(result);
-    DUAL_Font* font = NULL;
-    result = DUAL_Font_LoadFromFile(resourceManager, "/home/killian/CLionProjects/Dual/Jeux/resources/2D/Minecraft.ttf", 50, &font);
-    DEBUG_DUAL_RESULT(result);
-
-    // On recupere la hauteur et largeur d'une texture
-    int32_t w = 0; int32_t h = 0;
-    DUAL_Texture_GetSize(ambulance, &w, &h);
-    DUAL_Log(DUAL_LOG_INFO, "w:%d h:%d", w, h);
-
-    // On creer les parametres d'affichage de nos textures
-    DUAL_SpriteParams ambulance_params = {
-        .texture = ambulance,
-        .echelle = {3.0, 3.0},
-        .mode_melange = DUAL_BLEND_NONE,
-        .origine = {0.0, h},
-        .position = {20.0, 300.0},
-        .profondeur = 0.0,
-        .rect_source = {0.0, 0.0, w, h},
-        .rotation_radians = 0.0,
-        .teinte = DUAL_COLOR_WHITE
-    };
-    DUAL_Texture_GetSize(degrade, &w, &h);
-    DUAL_Log(DUAL_LOG_INFO, "w:%d h:%d", w, h);
-    DUAL_SpriteParams degrade_params = {
-        .texture = degrade,
-        .echelle = {1.0, 1.0},
-        .mode_melange = DUAL_BLEND_NONE,
-        .origine = {0.0, 0.0},
-        .position = {400.0 - (w/2), 350},
-        .profondeur = 0.0,
-        .rect_source = {0.0, 0.0, w, h},
-        .rotation_radians = 0.0,
-        .teinte = DUAL_COLOR_WHITE
-    };
-
-    // On creer des formes a afficher
-    DUAL_Rect rectangle = {500.0, 300.0, 128, 128};
-    DUAL_Circle circle = {(DUAL_Vec2){200.0, 30.0}, 100.0};
-
-    // On affiche les stats de notre resource manager
-    DUAL_ResourceManager_Log(resourceManager);
-
     // On creer notre 2d renderer
     DUAL_Renderer2D* renderer2D = NULL;
     result = DUAL_Renderer2D_Create(app, &renderer2D);
     DEBUG_DUAL_RESULT(result);
+
+    // Formes
+    Box2D rect_1 = (Box2D){(Vector2){0.0,0.0},(Vector2){200.0,200.0}};
+    Box2D rect_2 = (Box2D){(Vector2){210.0,0.0},(Vector2){200.0,200.0}};
+    Box2D rect_3 = (Box2D){(Vector2){0.0,200.0},(Vector2){200.0,200.0}};
+    Box2D rect_4 = (Box2D){(Vector2){210.0,200.0},(Vector2){200.0,200.0}};
+    Circle circle_1 = (Circle){(Vector2){100.0,500.0},100.0};
+    Circle circle_2 = (Circle){(Vector2){310.0,500.0},100.0};
 
     // Boucle du jeu principal
     while (DUAL_ShouldRun(app)) {
@@ -121,29 +85,20 @@ int main() {
 
         // On deplace la camera
         DUAL_Camera2D* camera = DUAL_Renderer2D_GetCamera(renderer2D);
-        camera->position = (DUAL_Vec2){0.0, 200 * sin(DUAL_GetTime(app))};
-        camera->zoom = (sin(DUAL_GetTime(app)) + 1.05)/2 ;
-        camera->rotation = DUAL_GetTime(app);
-
-        // On selectionne l'ecran du bas
-        DUAL_SetActiveScreen(app, DUAL_SCREEN_BOTTOM);
-
-        // On dessine nos images
-        DUAL_Renderer2D_Begin(renderer2D);
-        DUAL_DrawSprite(renderer2D, &ambulance_params);
-        DUAL_DrawSprite(renderer2D, &degrade_params);
-        DUAL_DrawRect(renderer2D, rectangle, DUAL_COLOR_RED);
-        DUAL_DrawCircleOutline(renderer2D, circle, DUAL_COLOR_RED, 32);
-        DUAL_Renderer2D_End(renderer2D);
 
         // On selectionne l'ecran du haut
         DUAL_SetActiveScreen(app, DUAL_SCREEN_TOP);
 
         // On dessine nos images
         DUAL_Renderer2D_Begin(renderer2D);
-        float tw = 0; float th = 0;
-        DUAL_MeasureText(font, "TEST TEXT", &tw, &th);
-        DUAL_DrawText(renderer2D, font, "TEST TEXT", (DUAL_Vec2){400-(tw/2), 240-(th/2)}, DUAL_COLOR_WHITE);
+
+        DUAL_DrawRect(renderer2D,rect_1,(DUAL_Color){1.0,0.0,0.0,1.0});
+        DUAL_DrawRectOutline(renderer2D,rect_2,(DUAL_Color){0.0,0.0,1.0,1.0});
+        DUAL_DrawTriangle(renderer2D,rect_3,(DUAL_Color){1.0,0.0,0.0,1.0});
+        DUAL_DrawTriangleOutine(renderer2D,rect_4,(DUAL_Color){0.0,0.0,1.0,1.0});
+        DUAL_DrawCircle(renderer2D,circle_1,(DUAL_Color){1.0,0.0,0.0,1.0},16);
+        DUAL_DrawCircleOutline(renderer2D,circle_2,(DUAL_Color){0.0,0.0,1.0,1.0},16);
+
         DUAL_Renderer2D_End(renderer2D);
 
         DUAL_EndFrame(app);
