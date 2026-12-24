@@ -50,7 +50,6 @@ set(SDK_SOURCES
         SDK/src/DUAL_Core/dual_core.c
         SDK/thirdparty/glad/glad.c
         SDK/src/DUAL_Input/dual_input.c
-        SDK/src/DUAL_Math/dual_math.c
         SDK/src/DUAL_Graphics/2d/dual_graphics_2d.c
         SDK/src/DUAL_Graphics/3d/dual_graphics_3d.c
         SDK/src/DUAL_Physics/dual_physics.c

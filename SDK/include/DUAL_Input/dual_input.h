@@ -15,7 +15,6 @@
 #include <stdbool.h>
 #include "../DUAL_Core/dual_core.h"
 #include "../DUAL_Core/dual_enums.h"
-#include "../DUAL_Math/dual_math.h"
 #include "core/Vector2.h"
 
 #ifdef __cplusplus

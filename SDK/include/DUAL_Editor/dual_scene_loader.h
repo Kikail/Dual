@@ -10,7 +10,6 @@
 #include <string.h>
 
 #include "../DUAL_Physics/dual_physics.h"
-#include "../DUAL_Math/dual_math.h"
 #include "../DUAL_Graphics/3d/dual_graphics_3d.h"
 #include "../DUAL_Core/dual_enums.h"
 #include "dynamic-array/dynamic-array.h"
@@ -25,8 +24,8 @@ typedef struct DUAL_Editor_ModelData {
 typedef struct DUAL_Editor_CollisionData {
     DUAL_ColliderType type;
     union{
-        DUAL_AABB aabb;
-        DUAL_Sphere sphere;
+        AABB aabb;
+        Sphere sphere;
     }CollisionDataInfo;
 }DUAL_Editor_CollisionData;
 
@@ -42,7 +41,7 @@ typedef struct DUAL_Editor_StructData {
 // pour s'y retrouver facilement une fois dans le moteur
 typedef struct DUAL_Editor_SceneEntity {
     DUAL_Editor_EntityType type;
-    DUAL_Transform3D transform;
+    Transform transform;
     char name[64];
     unsigned int id;
 
@@ -93,7 +92,7 @@ size_t DUAL_Editor_Entity_GetTotalSize(DUAL_Editor_SceneEntity* entity);
 size_t DUAL_Editor_Scene_GetTotalSize(DUAL_Editor_Scene* scene);
 
 // Creation de Entity pour la Scene
-DUAL_Editor_SceneEntity* DUAL_Editor_CreateEntity(DUAL_Editor_EntityType type, DUAL_Transform3D transform3_d, const char* name, void* blockData);
+DUAL_Editor_SceneEntity* DUAL_Editor_CreateEntity(DUAL_Editor_EntityType type, Transform transform3_d, const char* name, void* blockData);
 DUAL_Editor_SceneEntity* DUAL_Editor_GetEntity(DUAL_Editor_Scene* scene, unsigned int index);
 void DUAL_Editor_AddEntity(DUAL_Editor_Scene* scene,DUAL_Editor_SceneEntity* entity);
 void DUAL_Editor_RemoveEntity(DUAL_Editor_Scene* scene, DUAL_Editor_SceneEntity* entity);

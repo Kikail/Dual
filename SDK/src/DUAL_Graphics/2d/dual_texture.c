@@ -116,8 +116,8 @@ void DUAL_DrawSprite(DUAL_Renderer2D* renderer, const DUAL_SpriteParams* params)
         DUAL_Renderer2D_FlushBatch(renderer);
     }
 
-    float w = (params->rect_source.largeur > 0) ? params->rect_source.largeur : (float)params->texture->largeur;
-    float h = (params->rect_source.hauteur > 0) ? params->rect_source.hauteur : (float)params->texture->hauteur;
+    float w = params->rect_source.max.x - params->rect_source.min.x;
+    float h = params->rect_source.max.y - params->rect_source.min.y;
 
     w *= params->echelle.x;
     h *= params->echelle.y;
@@ -139,10 +139,10 @@ void DUAL_DrawSprite(DUAL_Renderer2D* renderer, const DUAL_SpriteParams* params)
     p2.x += params->position.x; p2.y += params->position.y;
     p3.x += params->position.x; p3.y += params->position.y;
 
-    float u0 = params->rect_source.x / params->texture->largeur;
-    float v0 = params->rect_source.y / params->texture->hauteur;
-    float u1 = (params->rect_source.x + ((params->rect_source.largeur > 0) ? params->rect_source.largeur : params->texture->largeur)) / params->texture->largeur;
-    float v1 = (params->rect_source.y + ((params->rect_source.hauteur > 0) ? params->rect_source.hauteur : params->texture->hauteur)) / params->texture->hauteur;
+    float u0 = params->rect_source.min.x / params->texture->largeur;
+    float v0 = params->rect_source.min.y / params->texture->hauteur;
+    float u1 = params->rect_source.max.x / params->texture->largeur;
+    float v1 = params->rect_source.max.y / params->texture->hauteur;
 
     uint32_t i = renderer->vertex_count;
     renderer->vertex_buffer[i++] = (Vertex2D){ p0, {u0, v0}, params->teinte };

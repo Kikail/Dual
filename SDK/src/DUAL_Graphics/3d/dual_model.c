@@ -846,5 +846,5 @@ void DUAL_AnimatedModel_Destroy(void* am) {
     free(anim_model);
 }
 
-Vector3 DUAL_Mat4_TransformPoint(DUAL_Mat4 model_mat, Vector3 corner);
+Vector3 DUAL_Mat4_TransformPoint(Matrix4 model_mat, Vector3 corner);
 

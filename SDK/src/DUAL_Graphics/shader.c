@@ -190,8 +190,8 @@ void DUAL_Shader_setVec3(DUAL_Shader* shader, char* name, Vector3 value) {
     glUniform3fv(glGetUniformLocation(shader->shaderID, name), 1, (float[3]){value.x, value.y, value.z});
 }
 
-void DUAL_Shader_setVec4(DUAL_Shader* shader, char* name, DUAL_Vec4 value) {
-    glUniform4fv(glGetUniformLocation(shader->shaderID, name), 1, (float[4]){value.x, value.y, value.z, value.w});
+void DUAL_Shader_setVec4(DUAL_Shader* shader, char* name, DUAL_Color value) {
+    glUniform4fv(glGetUniformLocation(shader->shaderID, name), 1, (float[4]){value.r, value.g, value.b, value.a});
 }
 
 void DUAL_Shader_setColor(DUAL_Shader* shader, char* name, DUAL_Color value) {

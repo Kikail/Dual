@@ -15,14 +15,11 @@
 #include "../../SDK/include/DUAL_Graphics/shader.h"
 #include "../../SDK/include/DUAL_Graphics/3d/camera3d.h"
 #include "../../SDK/include/DUAL_Graphics/3d/particle_system.h"
+#include "core/MathUtils.h"
+#include "DUAL_Graphics/3d/dual_model.h"
 
-#define MODEL_AMBULANCE_PATH "/home/killian/Projects/C/Dual/Jeux/resources/3D/cars/OBJ format/ambulance.obj"
-#define MODEL_FIRETRUCK_PATH "/home/killian/Projects/C/Dual/Jeux/resources/3D/cars/OBJ format/firetruck.obj"
-#define TEXTURE_DEFAULT_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/textures/gradient-radial.png"
-
-#define MODEL_CUBES_PATH "/home/killian/Projects/C/Dual/Jeux/resources/3D/skeletalModels/testmodel/model_w_animations.glb"
-
-#define TEST_PATH "/home/killian/Projects/C/Dual/Jeux/resources/2D/Characters/man.png"
+#define MODEL_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/models/cube.glb"
+#define TEXTURE_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/textures/uv-texture.png"
 
 float random_value(float min, float max) {
     float scale = (float)rand() / (float)RAND_MAX;
@@ -30,17 +27,17 @@ float random_value(float min, float max) {
 }
 
 float current_rotation;
-DUAL_Mat4* rotation;
+Matrix4* rotation;
 
-DUAL_Vec3 init_position_function(void){
-    return (DUAL_Vec3){0.0, 0.0, 5.0};
+Vector3 init_position_function(void){
+    return (Vector3){0.0, 0.0, 5.0};
 }
-DUAL_Vec3 init_velocity_function(void){
-    DUAL_Vec3 velocity = {random_value(-2.0, 2.0), random_value(10.0,30.0), random_value(-2.0, 2.0)};
-    return DUAL_Mat4_MultiplyVector(*rotation, velocity);
+Vector3 init_velocity_function(void){
+    Vector3 velocity = {random_value(-2.0, 2.0), random_value(10.0,30.0), random_value(-2.0, 2.0)};
+    return Matrix4_TransformDirection(*rotation, velocity);
 }
-DUAL_Vec3 init_scale_function(void){
-    return (DUAL_Vec3){0.0, 0.0, 0.0};
+Vector3 init_scale_function(void){
+    return (Vector3){0.0, 0.0, 0.0};
 }
 DUAL_Color init_color_function(void){
     return (DUAL_Color){0.0, 0.0, 0.0, 1.0};
@@ -52,9 +49,9 @@ float init_lifetime(void){
 void particle_over_time(struct ParticleEmitter* emitter, Particle* particles, unsigned int nbParticles, float deltaTime) {
     current_rotation += deltaTime * 120.0;
     if (current_rotation >= 360.0) current_rotation = 0.0;
-    DUAL_Mat4 rotx = DUAL_Mat4_Rotate((DUAL_Vec3){1.0,0.0,0.0}, DUAL_RAD(45.0));
-    DUAL_Mat4 roty = DUAL_Mat4_Rotate((DUAL_Vec3){0.0,1.0,0.0}, DUAL_RAD(current_rotation));
-    *rotation = DUAL_Mat4_Multiply(roty, rotx);
+    Matrix4 rotx = Matrix4_Rotate((Vector3){1.0,0.0,0.0}, Math_DegToRad(45.0));
+    Matrix4 roty = Matrix4_Rotate((Vector3){0.0,1.0,0.0}, Math_DegToRad(current_rotation));
+    *rotation = Matrix4_Mul(roty, rotx);
 
     for (unsigned int i = 0; i < nbParticles; i++) {
         if (particles[i].lifespan > 0.0f) {
@@ -102,7 +99,7 @@ int main() {
     };
     DUAL_Result result = DUAL_Init(&config, &app);
     DEBUG_DUAL_RESULT(result);
-    DUAL_SetScreenClearColor(app, DUAL_SCREEN_MAIN, DUAL_COLOR_BLUE2);
+    DUAL_SetScreenClearColor(app, DUAL_SCREEN_MAIN, (DUAL_Color){0.5,0.5,0.5,1.0});
 
     // On creer le resource manager
     DUAL_ResourceManager* resourceManager = NULL;
@@ -112,26 +109,23 @@ int main() {
     DUAL_Model* ambulanceModel = NULL;
     DUAL_Material** materials = NULL;
     unsigned int materialCount = 0;
-    result = DUAL_Model_Load(resourceManager, MODEL_FIRETRUCK_PATH, &ambulanceModel, &materialCount, &materials);
+    result = DUAL_Model_Load(resourceManager, MODEL_PATH, &ambulanceModel, &materialCount, &materials);
     DEBUG_DUAL_RESULT(result);
 
     // On charge une texture de test
     DUAL_Texture* texture = NULL;
-    result = DUAL_Texture_LoadFromFile(resourceManager, TEXTURE_DEFAULT_PATH, DUAL_FILTER_NEAREST, &texture);
-    DEBUG_DUAL_RESULT(result);
-    DUAL_Texture* texture2 = NULL;
-    result = DUAL_Texture_LoadFromFile(resourceManager, TEST_PATH, DUAL_FILTER_NEAREST, &texture2);
+    result = DUAL_Texture_LoadFromFile(resourceManager, TEXTURE_PATH, DUAL_FILTER_NEAREST, &texture);
     DEBUG_DUAL_RESULT(result);
 
     // Position de l'ambulance
-    DUAL_Transform3D ambulanceTransform3D = {
+    Transform ambulanceTransform3D = {
         .position = {0.0, -2.0, 5.0},
-        .echelle = {1.0, 1.0, 1.0}, // Ajustez selon la taille réelle du modèle
-        .rotation_euler_radians = {0.0, M_PI, 0.0},
+        .scale = {1.0, 1.0, 1.0}, // Ajustez selon la taille réelle du modèle
+        .rotation = {0.0, M_PI, 0.0},
     };
 
     current_rotation = 0.0;
-    DUAL_Mat4 mat = DUAL_Mat4_Identity();
+    Matrix4 mat = Matrix4_Identity();
     rotation = &mat;
 
     Particle particles[PARTICLE_NUMBER];
@@ -149,7 +143,7 @@ int main() {
     ParticleSystem_Create(PARTICLE_NUMBER, particles, emitter, &particle_system);
 
     // Position du billboard
-    DUAL_Transform3D billboard_transform = ambulanceTransform3D;
+    Transform billboard_transform = ambulanceTransform3D;
     billboard_transform.position.y += 2.0;
 
     // On affiche les stats de notre resource manager
@@ -161,7 +155,7 @@ int main() {
     DEBUG_DUAL_RESULT(result);
 
     // On change la couleur ambiante
-    DUAL_Renderer3D_SetAmbientLight(renderer3D, (DUAL_Vec3){0.3,0.3,0.45});
+    DUAL_Renderer3D_SetAmbientLight(renderer3D, (Vector3){0.3,0.3,0.45});
     DUAL_Light light = {
         .type = DUAL_LIGHT_POINT,
         .position = {3.0,0.0,-2.5},
@@ -192,25 +186,14 @@ int main() {
     DUAL_Shader shader;
     DUAL_Shader_load_VS_FS(&shader, "/home/killian/Projects/C/Dual/SDK/internal_resources/shaders/i_shader_3d_skeletal_base.vs", "/home/killian/Projects/C/Dual/SDK/internal_resources/shaders/i_shader_3d_unlit_base.fs", DUAL_SHADER_UNLIT);
     //DUAL_Renderer3D_UseCustomShader(renderer3D, &shader);
-    DUAL_Renderer3D_UseShader(renderer3D, SHADER3D_LIT);
+    DUAL_Renderer3D_UseShader(renderer3D, DUAL_SHADER3D_LIT);
 
     double oldx = 0, oldy = 0;
     bool firstMouse = false;
 
-    // Chargement du model et de son animation
-    DUAL_Animated_Model* cubes = NULL;
     DUAL_Material* material = NULL;
-    result = DUAL_AnimatedModel_Create(resourceManager, MODEL_CUBES_PATH, &cubes);
-    DEBUG_DUAL_RESULT(result);
-;
     result = DUAL_Material_Create(resourceManager, texture, &material);
     DEBUG_DUAL_RESULT(result);
-
-    DUAL_Transform3D cubesTransform3D = {
-        .position = {0.0, -2.0, -5.0},
-        .echelle = {1.0, 1.0, 1.0}, // Ajustez selon la taille réelle du modèle
-        .rotation_euler_radians = {0.0, 0.0, 0.0},
-    };
 
     // Boucle du jeu principal
     while (DUAL_ShouldRun(app)) {
@@ -240,19 +223,19 @@ int main() {
         // On change la projection si on appuie sur la touche du haut
         if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_UP)) {
             DUAL_Camera3D* cam = DUAL_Renderer3D_GetCamera(renderer3D);
-            DUAL_Camera3D_ProcessKeyboard(cam, FORWARD, DUAL_GetDeltaTime(app));
+            DUAL_Camera3D_ProcessKeyboard(cam, CAMERA_MOVEMENT_FORWARD, DUAL_GetDeltaTime(app));
         }
         if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_DOWN)) {
             DUAL_Camera3D* cam = DUAL_Renderer3D_GetCamera(renderer3D);
-            DUAL_Camera3D_ProcessKeyboard(cam, BACKWARD, DUAL_GetDeltaTime(app));
+            DUAL_Camera3D_ProcessKeyboard(cam, CAMERA_MOVEMENT_BACKWARD, DUAL_GetDeltaTime(app));
         }
         if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_LEFT)) {
             DUAL_Camera3D* cam = DUAL_Renderer3D_GetCamera(renderer3D);
-            DUAL_Camera3D_ProcessKeyboard(cam, LEFT, DUAL_GetDeltaTime(app));
+            DUAL_Camera3D_ProcessKeyboard(cam, CAMERA_MOVEMENT_LEFT, DUAL_GetDeltaTime(app));
         }
         if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_RIGHT)) {
             DUAL_Camera3D* cam = DUAL_Renderer3D_GetCamera(renderer3D);
-            DUAL_Camera3D_ProcessKeyboard(cam, RIGHT, DUAL_GetDeltaTime(app));
+            DUAL_Camera3D_ProcessKeyboard(cam, CAMERA_MOVEMENT_RIGHT, DUAL_GetDeltaTime(app));
         }
         // On change le mode de rendu
         if (DUAL_IsButtonPressed(inputManager, DUAL_BUTTON_A)) {
@@ -261,11 +244,8 @@ int main() {
                 rendererMode = 0;
             DUAL_Renderer3D_SetRenderMode(renderer3D, rendererMode);
         }
-        if (DUAL_IsButtonPressed(inputManager, DUAL_BUTTON_X)) {
-            DUAL_AnimatedModel_PlayAnimation(cubes, 1);
-        }
+
         ParticleSystem_Update(&particle_system, DUAL_GetDeltaTime(app));
-        DUAL_AnimatedModel_Update(cubes, DUAL_GetDeltaTime(app));
 
         // On selectionne l'ecran du bas
         DUAL_SetActiveScreen(app, DUAL_SCREEN_LEFT);
@@ -278,21 +258,17 @@ int main() {
 
         // On dessine nos images
         DUAL_Renderer3D_Begin(renderer3D);
-        DUAL_Debug_Draw_Model_BoundingBox(renderer3D, DUAL_Model_GetBoundingBox(ambulanceModel), ambulanceTransform3D ,DUAL_VEC3_COLOR_BLUE);
+        DUAL_Debug_Draw_Model_BoundingBox(renderer3D, DUAL_Model_GetBoundingBox(ambulanceModel), ambulanceTransform3D ,(Vector3){0.0,0.0,1.0});
         DUAL_DrawModel(renderer3D, ambulanceModel, materials, ambulanceTransform3D);
 
         for (int i = 0; i < PARTICLE_NUMBER; i++) {
             if (particles[i].lifespan > 0) {
-                DUAL_Transform3D tmp;
+                Transform tmp;
                 tmp.position = particles[i].position;
-                tmp.echelle = particles[i].size;
+                tmp.scale = particles[i].size;
                 DUAL_DrawBillboard(renderer3D, texture, tmp, particles[i].color);
             }
         }
-
-        DUAL_Material* materials_list[] = { material };
-        DUAL_Renderer3D_UseShader(renderer3D, SHADER3D_SKELETAL_LIT);
-        //DUAL_DrawAnimatedModel(renderer3D, cubes->model, materials_list, cubesTransform3D, &cubes->animator);
 
         DUAL_Renderer3D_End(renderer3D);
 

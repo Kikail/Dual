@@ -47,7 +47,7 @@ void DUAL_Editor_Afficher_CollisionData(DUAL_Editor_CollisionData data) {
             printf("AABB:{min:(%f, %f, %f),max:(%f, %f, %f)}\n", data.CollisionDataInfo.aabb.min.x, data.CollisionDataInfo.aabb.min.y,data.CollisionDataInfo.aabb.min.z, data.CollisionDataInfo.aabb.max.x, data.CollisionDataInfo.aabb.max.y, data.CollisionDataInfo.aabb.max.z);
             break;
         case DUAL_COLLIDER_SPHERE:
-            printf("Sphere:{center(%f, %f, %f), radius:%f)\n", data.CollisionDataInfo.sphere.centre.x, data.CollisionDataInfo.sphere.centre.y, data.CollisionDataInfo.sphere.centre.z, data.CollisionDataInfo.sphere.rayon);
+            printf("Sphere:{center(%f, %f, %f), radius:%f)\n", data.CollisionDataInfo.sphere.center.x, data.CollisionDataInfo.sphere.center.y, data.CollisionDataInfo.sphere.center.z, data.CollisionDataInfo.sphere.radius);
             break;
         case DUAL_COLLIDER_NONE:
             break;
@@ -98,7 +98,7 @@ void DUAL_Editor_Afficher_Scene(DUAL_Editor_Scene* scene) {
 //////////////////////////////////////////////////////////////
 
 
-DUAL_Editor_SceneEntity* DUAL_Editor_CreateEntity(DUAL_Editor_EntityType type, DUAL_Transform3D transform3_d, const char* name, void* blockData) {
+DUAL_Editor_SceneEntity* DUAL_Editor_CreateEntity(DUAL_Editor_EntityType type, Transform transform3_d, const char* name, void* blockData) {
     // Allocation de l'entité sur le tas (heap)
     DUAL_Editor_SceneEntity* entity = malloc(sizeof(DUAL_Editor_SceneEntity));
     if (!entity) return NULL;
@@ -160,7 +160,7 @@ void DUAL_Editor_Sauvegarder_Entity(DUAL_Editor_SceneEntity* entity, char* buffe
     }
     // Important de sauvegarder dans l'ordre pour ne pas se perdre plus tard
     memcpy(buffer + *buffer_offset, &entity->type, sizeof(DUAL_Editor_EntityType)); *buffer_offset += sizeof(DUAL_Editor_EntityType);
-    memcpy(buffer + *buffer_offset, &entity->transform, sizeof(DUAL_Transform3D)); *buffer_offset += sizeof(DUAL_Transform3D);
+    memcpy(buffer + *buffer_offset, &entity->transform, sizeof(Transform)); *buffer_offset += sizeof(Transform);
     memcpy(buffer + *buffer_offset, entity->name, 64); *buffer_offset += 64;
     memcpy(buffer + *buffer_offset, &entity->id, sizeof(unsigned int)); *buffer_offset += sizeof(unsigned int);
     memcpy(buffer + *buffer_offset, &entity->blockSize, sizeof(unsigned int)); *buffer_offset += sizeof(unsigned int);
@@ -185,7 +185,7 @@ void DUAL_Editor_Sauvegarder_Scene(DUAL_Editor_Scene* scene, char* buffer, unsig
 DUAL_Editor_SceneEntity* DUAL_Editor_Charger_Entity(char* buffer, unsigned int* buffer_offset) {
     DUAL_Editor_SceneEntity* entity = malloc(sizeof(DUAL_Editor_SceneEntity));
     memcpy(&entity->type, buffer + *buffer_offset, sizeof(DUAL_Editor_EntityType)); *buffer_offset += sizeof(DUAL_Editor_EntityType);
-    memcpy(&entity->transform, buffer + *buffer_offset, sizeof(DUAL_Transform3D)); *buffer_offset += sizeof(DUAL_Transform3D);
+    memcpy(&entity->transform, buffer + *buffer_offset, sizeof(Transform)); *buffer_offset += sizeof(Transform);
     memcpy(entity->name, buffer + *buffer_offset, 64); *buffer_offset += 64;
     memcpy(&entity->id, buffer + *buffer_offset, sizeof(unsigned int)); *buffer_offset += sizeof(unsigned int);
     memcpy(&entity->blockSize, buffer + *buffer_offset, sizeof(unsigned int)); *buffer_offset += sizeof(unsigned int);
@@ -213,7 +213,7 @@ void DUAL_Editor_Charger_Scene(DUAL_Editor_Scene* scene, char* buffer, unsigned 
 size_t DUAL_Editor_Entity_GetTotalSize(DUAL_Editor_SceneEntity* entity) {
     size_t size = 0;
     size += sizeof(DUAL_Editor_EntityType);
-    size += sizeof(DUAL_Transform3D);
+    size += sizeof(Transform);
     size += 64; // le nom fait 64 caracteres et 1 caractere = 1 octet
     size += sizeof(unsigned int);
     size += sizeof(unsigned int);

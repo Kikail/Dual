@@ -349,7 +349,7 @@ void DUAL_Debug_Render(DUAL_Renderer3D* debug, DUAL_Renderer3D* renderer) {
     FlushDebugLines(debug, renderer);
 }
 
-Vector3 DUAL_Mat4_TransformPoint(DUAL_Mat4 m, Vector3 v) {
+Vector3 DUAL_Mat4_TransformPoint(Matrix4 m, Vector3 v) {
     Vector3 res;
     res.x = m.m[0]*v.x + m.m[4]*v.y + m.m[8]*v.z  + m.m[12];
     res.y = m.m[1]*v.x + m.m[5]*v.y + m.m[9]*v.z  + m.m[13];

@@ -21,6 +21,7 @@
 #include "../../DUAL_Core/dual_enums.h"
 #include "camera2d.h"
 #include "../shader.h"
+#include "geo/Box2D.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -106,7 +107,7 @@ void DUAL_Renderer2D_End(DUAL_Renderer2D* renderer);
  * @param rect Rectangle à dessiner, en coordonnées monde.
  * @param couleur Couleur de remplissage du rectangle.
  */
-void DUAL_DrawRect(DUAL_Renderer2D* renderer, DUAL_Rect rect, DUAL_Color couleur);
+void DUAL_DrawRect(DUAL_Renderer2D* renderer, Box2D rect, DUAL_Color couleur);
 
 /**
  * @brief Dessine le contour d'un cercle, sans remplissage.
@@ -118,7 +119,7 @@ void DUAL_DrawRect(DUAL_Renderer2D* renderer, DUAL_Rect rect, DUAL_Color couleur
  * @param couleur Couleur du contour.
  * @param segments Nombre de segments utilisés pour approximer le cercle.
  */
-void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, DUAL_Circle cercle,
+void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, Circle cercle,
                              DUAL_Color couleur, int32_t segments);
 
 void DUAL_Renderer2D_FlushBatch(DUAL_Renderer2D* renderer);

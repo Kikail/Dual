@@ -4,7 +4,6 @@
 #include <stdarg.h>
 #include <string.h>
 
-#include "../../include/DUAL_Math/dual_math.h"
 
 DUAL_Result DUAL_Init(const DUAL_AppConfig* config, DUAL_App** out_app) {
     if (!config || !out_app) {

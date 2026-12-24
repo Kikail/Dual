@@ -11,6 +11,7 @@
 #include "stb_truetype.h"
 #include "DUAL_Graphics/2d/dual_texture.h"
 #include "DUAL_Resources/dual_resources.h"
+#include "geo/Circle.h"
 
 
 DUAL_Result DUAL_Renderer2D_Create(DUAL_App* app, DUAL_Renderer2D** out_renderer) {
@@ -119,7 +120,7 @@ void DUAL_Renderer2D_End(DUAL_Renderer2D* renderer) {
     }
 }
 
-void DUAL_DrawRect(DUAL_Renderer2D* renderer, DUAL_Rect rect, DUAL_Color couleur) {
+void DUAL_DrawRect(DUAL_Renderer2D* renderer, Box2D rect, DUAL_Color couleur) {
     if (!renderer) return;
 
     if (renderer->texture_courante != NULL) {
@@ -134,10 +135,10 @@ void DUAL_DrawRect(DUAL_Renderer2D* renderer, DUAL_Rect rect, DUAL_Color couleur
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    float x = rect.x;
-    float y = rect.y;
-    float w = rect.largeur;
-    float h = rect.hauteur;
+    float x = rect.min.x;
+    float y = rect.min.y;
+    float w = rect.max.x;
+    float h = rect.max.y;
 
     Vector2 p0 = { x,     y };
     Vector2 p1 = { x + w, y };
@@ -159,7 +160,7 @@ void DUAL_DrawRect(DUAL_Renderer2D* renderer, DUAL_Rect rect, DUAL_Color couleur
     renderer->vertex_count = idx;
 }
 
-void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, DUAL_Circle cercle, DUAL_Color couleur, int32_t segments) {
+void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, Circle cercle, DUAL_Color couleur, int32_t segments) {
     if (!renderer) return;
     (void)segments; // Inutile maintenant, le GPU gère la perfection mathématique
 
@@ -176,10 +177,10 @@ void DUAL_DrawCircleOutline(DUAL_Renderer2D* renderer, DUAL_Circle cercle, DUAL_
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     // Calcul de la boîte englobante (carré)
-    float x0 = cercle.centre.x - cercle.rayon;
-    float y0 = cercle.centre.y - cercle.rayon;
-    float x1 = cercle.centre.x + cercle.rayon;
-    float y1 = cercle.centre.y + cercle.rayon;
+    float x0 = cercle.center.x - cercle.radius;
+    float y0 = cercle.center.y - cercle.radius;
+    float x1 = cercle.center.x + cercle.radius;
+    float y1 = cercle.center.y + cercle.radius;
 
     Vector2 p0 = { x0, y0 };
     Vector2 p1 = { x1, y0 };
