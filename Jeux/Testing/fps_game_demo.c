@@ -7,6 +7,7 @@
 #include "../../SDK/include/DUAL_Resources/dual_resources.h"
 #include "../../SDK/include/dual_utils.h"
 #include "../../SDK/include/DUAL_Core/dual_file.h"
+#include "core/MathUtils.h"
 #include "DUAL_Graphics/3d/dual_model.h"
 #include "DUAL_Input/dual_input.h"
 
@@ -20,7 +21,7 @@ void game_charger_scene(char* filepath, DUAL_Editor_Scene* output) {
     DUAL_Editor_Afficher_Scene(output);
 }
 
-DUAL_RigidBody create_collision(DUAL_Vec3 position, DUAL_AABB aabb) {
+DUAL_RigidBody create_collision(Vector3 position, AABB aabb) {
     DUAL_RigidBody body;
     body.masse = 1.0f;
     body.masse_inverse = 1.0f;
@@ -28,13 +29,13 @@ DUAL_RigidBody create_collision(DUAL_Vec3 position, DUAL_AABB aabb) {
     body.actif = true;
     body.amortissement = 0.98f;
     body.position = position;
-    body.vitesse = (DUAL_Vec3){0.0f, 0.0f, 0.0f};
-    body.forces = (DUAL_Vec3){0.0f, 0.0f, 0.0f};
+    body.vitesse = (Vector3){0.0f, 0.0f, 0.0f};
+    body.forces = (Vector3){0.0f, 0.0f, 0.0f};
     body.collider.type = DUAL_COLLIDER_AABB;
     body.collider.shape.aabb = aabb;
     return body;
 }
-DUAL_RigidBody create_player_body(DUAL_Vec3 position) {
+DUAL_RigidBody create_player_body(Vector3 position) {
     DUAL_RigidBody body;
     body.masse = 1.0f;
     body.masse_inverse = 1.0f;
@@ -42,10 +43,10 @@ DUAL_RigidBody create_player_body(DUAL_Vec3 position) {
     body.actif = true;
     body.amortissement = 0.98f;
     body.position = position;
-    body.vitesse = (DUAL_Vec3){0.0f, 0.0f, 0.0f};
-    body.forces = (DUAL_Vec3){0.0f, 0.0f, 0.0f};
+    body.vitesse = (Vector3){0.0f, 0.0f, 0.0f};
+    body.forces = (Vector3){0.0f, 0.0f, 0.0f};
     body.collider.type = DUAL_COLLIDER_AABB;
-    body.collider.shape.aabb = (DUAL_AABB){(DUAL_Vec3){-0.3f, 0.0f, -0.3f}, (DUAL_Vec3){0.3f, 1.7f, 0.3f}};
+    body.collider.shape.aabb = (AABB){(Vector3){-0.3f, 0.0f, -0.3f}, (Vector3){0.3f, 1.7f, 0.3f}};
     return body;
 }
 
@@ -106,29 +107,29 @@ void game_charger_ressources(DUAL_ResourceManager* resource_manager, DUAL_Editor
 void game_deplacer_joueur(DUAL_InputManager* inputManager, DUAL_RigidBody* playerBody, float dt, DUAL_Camera3D* cam) {
     float vitesse_y_actuelle = playerBody->vitesse.y;
 
-    DUAL_Vec3 nouvelle_vitesse = { 0.0f, vitesse_y_actuelle, 0.0f };
-    DUAL_Vec3 front_flat = { cam->front.x, 0.0f, cam->front.z };
-    front_flat = DUAL_Vec3_Normalize(front_flat);
-    DUAL_Vec3 right_flat = { cam->right.x, 0.0f, cam->right.z };
-    right_flat = DUAL_Vec3_Normalize(right_flat);
+    Vector3 nouvelle_vitesse = { 0.0f, vitesse_y_actuelle, 0.0f };
+    Vector3 front_flat = { cam->front.x, 0.0f, cam->front.z };
+    front_flat = Vector3_Normalize(front_flat);
+    Vector3 right_flat = { cam->right.x, 0.0f, cam->right.z };
+    right_flat = Vector3_Normalize(right_flat);
 
     if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_KEYBOARD_W)) {
-        nouvelle_vitesse = DUAL_Vec3_Add(nouvelle_vitesse, DUAL_Vec3_Scale(front_flat, GAME_VITESSE_JOUEUR));
+        nouvelle_vitesse = Vector3_Add(nouvelle_vitesse, Vector3_Scale(front_flat, GAME_VITESSE_JOUEUR));
     }
     if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_KEYBOARD_S)) {
-        nouvelle_vitesse = DUAL_Vec3_Sub(nouvelle_vitesse, DUAL_Vec3_Scale(front_flat, GAME_VITESSE_JOUEUR));
+        nouvelle_vitesse = Vector3_Sub(nouvelle_vitesse, Vector3_Scale(front_flat, GAME_VITESSE_JOUEUR));
     }
     if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_KEYBOARD_A)) {
-        nouvelle_vitesse = DUAL_Vec3_Sub(nouvelle_vitesse, DUAL_Vec3_Scale(right_flat, GAME_VITESSE_JOUEUR));
+        nouvelle_vitesse = Vector3_Sub(nouvelle_vitesse, Vector3_Scale(right_flat, GAME_VITESSE_JOUEUR));
     }
     if (DUAL_IsButtonDown(inputManager, DUAL_BUTTON_KEYBOARD_D)) {
-        nouvelle_vitesse = DUAL_Vec3_Add(nouvelle_vitesse, DUAL_Vec3_Scale(right_flat, GAME_VITESSE_JOUEUR));
+        nouvelle_vitesse = Vector3_Add(nouvelle_vitesse, Vector3_Scale(right_flat, GAME_VITESSE_JOUEUR));
     }
     if (DUAL_IsButtonPressed(inputManager, DUAL_BUTTON_KEYBOARD_SPACE)) {
         nouvelle_vitesse.y = GAME_JUMP_HEIGHT;
     }
 
-    cam->position = DUAL_Vec3_Add(playerBody->position, (DUAL_Vec3){0.0, 1.5, 0.0});
+    cam->position = Vector3_Add(playerBody->position, (Vector3){0.0, 1.5, 0.0});
 
     playerBody->vitesse = nouvelle_vitesse;
 }
@@ -154,11 +155,11 @@ int main() {
     DUAL_Renderer3D* renderer3D = NULL;
     DUAL_Renderer3D_Create(app, &renderer3D);
 
-    DUAL_Renderer3D_SetAmbientLight(renderer3D, (DUAL_Vec3){0.3,0.3,0.45});
+    DUAL_Renderer3D_SetAmbientLight(renderer3D, (Vector3){0.3,0.3,0.45});
     DUAL_Light light1 = {
         .type = DUAL_LIGHT_POINT,
         .position = {1.884492, 0.499999, 2.359459},
-        .couleur = DUAL_VEC3_COLOR_GREEN,
+        .couleur = Vector3(0.0,1.0,0.0),
         .direction = {0.0, 0.0, 0.0},
         .intensite = 0.95,
         5
@@ -166,7 +167,7 @@ int main() {
     DUAL_Light light2 = {
         .type = DUAL_LIGHT_POINT,
         .position = {-1.893031, 0.499914, -4.090921},
-        .couleur = DUAL_VEC3_COLOR_RED,
+        .couleur = Vector3(1.0,0.0,0.0),
         .direction = {0.0, 0.0, 0.0},
         .intensite = 0.95,
         5
@@ -174,7 +175,7 @@ int main() {
     DUAL_Light light3 = {
         .type = DUAL_LIGHT_POINT,
         .position = {-4.124408, 0.500000, 2.310266},
-        .couleur = DUAL_VEC3_COLOR_BLUE,
+        .couleur = Vector3(0.0,0.0,1.0),
         .direction = {0.0, 0.0, 0.0},
         .intensite = 0.95,
         5
@@ -203,9 +204,9 @@ int main() {
     DUAL_AnimatedModel_Create(resourceManager, "/home/killian/Scenes/pistol.fbx", &animatedModel);
     DUAL_AnimatedModel_PlayAnimation(animatedModel, "Idle");
 
-    DUAL_PhysicsWorld* physicsWorld = DUAL_PhysicsWorld_Create((DUAL_Vec3){0.0, -9.81, 0.0});
+    DUAL_PhysicsWorld* physicsWorld = DUAL_PhysicsWorld_Create((Vector3){0.0, -9.81, 0.0});
 
-    DUAL_Vec3 spawn_pos = {0.0,0.0,0.0};
+    Vector3 spawn_pos = {0.0,0.0,0.0};
     DUAL_Editor_StructData player_spawn_struct;
     DUAL_Editor_SceneEntity* player_spawn_entity = game_get_struct_entity("player_spawn",&player_spawn_struct);
     if (player_spawn_entity != NULL) {
@@ -284,26 +285,26 @@ int main() {
         }
 
         if (SHOW_DEBUG_AABB) {
-            DUAL_Debug_DrawAABB(renderer3D, DUAL_GetGlobalAABB(&physicsWorld->bodies[player_body_index]), DUAL_VEC3_COLOR_RED);
+            DUAL_Debug_DrawAABB(renderer3D, DUAL_GetGlobalAABB(&physicsWorld->bodies[player_body_index]), Vector3(1.0,0.0,0.0));
             for (int i = 0; i < physicsWorld->count_bodies; i++) {
                 if (!physicsWorld->bodies[i].est_statique) continue;
-                DUAL_Debug_DrawAABB(renderer3D, DUAL_GetGlobalAABB(&physicsWorld->bodies[i]), DUAL_VEC3_COLOR_MAGENTA);
+                DUAL_Debug_DrawAABB(renderer3D, DUAL_GetGlobalAABB(&physicsWorld->bodies[i]), Vector3(1.0,0.0,1.0));
             }
         }
 
-        DUAL_Vec3 wpn_pos = cam->position;
-        wpn_pos = DUAL_Vec3_Add(wpn_pos, DUAL_Vec3_Scale(cam->right, 0.3f));
-        wpn_pos = DUAL_Vec3_Add(wpn_pos, DUAL_Vec3_Scale(cam->up,   -0.2f));
-        wpn_pos = DUAL_Vec3_Add(wpn_pos, DUAL_Vec3_Scale(cam->front,  0.5f));
+        Vector3 wpn_pos = cam->position;
+        wpn_pos = Vector3_Add(wpn_pos, Vector3_Scale(cam->right, 0.3f));
+        wpn_pos = Vector3_Add(wpn_pos, Vector3_Scale(cam->up,   -0.2f));
+        wpn_pos = Vector3_Add(wpn_pos, Vector3_Scale(cam->front,  0.5f));
 
-        DUAL_Transform3D wpn_transform;
+        Transform wpn_transform;
         wpn_transform.position = wpn_pos;
-        wpn_transform.rotation_euler_radians = (DUAL_Vec3){
+        wpn_transform.rotation = (Quaternion){
             atan2f(cam->up.z, cam->right.z),
-            -asinf(DUAL_Clamp(cam->front.z, -1.0f, 1.0f)),
+            -asinf(Math_Clamp(cam->front.z, -1.0f, 1.0f)),
             atan2f(cam->front.y, cam->front.x)
         };
-        wpn_transform.echelle = (DUAL_Vec3){ 0.01f, 0.01f, 0.01f };
+        wpn_transform.scale = (Vector3){ 0.01f, 0.01f, 0.01f };
 
         DUAL_Renderer3D_UseShader(renderer3D, DUAL_SHADER3D_SKELETAL_LIT);
 
@@ -320,8 +321,8 @@ int main() {
         DUAL_DrawAnimatedModel(renderer3D, animatedModel->model, animatedModel->model->materials, wpn_transform, &animatedModel->animator);
 
         for (int i = 0; i < 3; i++) {
-            DUAL_Transform3D transform;
-            transform.echelle = (DUAL_Vec3){0.2, 0.2, 0.2};
+            Transform transform;
+            transform.scale = (Vector3){0.2, 0.2, 0.2};
             transform.position = renderer3D->lights[i].position;
             DUAL_Color color = {renderer3D->lights[i].couleur.x, renderer3D->lights[i].couleur.y, renderer3D->lights[i].couleur.z, 1.0};
             DUAL_DrawBillboard(renderer3D, tex2, transform, color);
