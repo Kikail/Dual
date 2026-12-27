@@ -89,7 +89,7 @@ DUAL_Result DUAL_Renderer3D_Create(DUAL_App* app, DUAL_Renderer3D** out_renderer
     glBindVertexArray(0);
 
     DUAL_Renderer3D_UseShader(renderer, DUAL_SHADER3D_SHADER_DEBUG);
-    DUAL_Shader_setVec3(renderer->current_shader, "uColor", (Vector3){1.0f, 1.0f, 1.0f});
+    DUAL_Shader_setVec3(renderer->current_shader, "uColor", (Vector3){1.0f, 0.0f, 1.0f});
     DUAL_Renderer3D_UseShader(renderer, DUAL_SHADER3D_LIT);
 
     *out_renderer = renderer;

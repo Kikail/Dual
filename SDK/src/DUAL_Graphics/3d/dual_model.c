@@ -727,6 +727,10 @@ void DUAL_DrawAnimatedModel(DUAL_Renderer3D* renderer, const DUAL_Model* model, 
     DUAL_Shader* shader = renderer->current_shader;
     DUAL_Shader_use(shader);
 
+    if (renderer->current_shader->shaderID == renderer->shaders.shader_debug.shaderID) {
+        DUAL_Shader_setVec3(renderer->current_shader, "uColor", (Vector3){1.0f, 1.0f, 1.0f});
+    }
+
     DUAL_Shader_setMat4(shader, "uModel", Transform_ToWorldMatrix4(&transform));
     DUAL_Shader_setMat4(shader, "uView", DUAL_Camera3D_GetViewMatrix(&renderer->camera));
     DUAL_Shader_setMat4(shader, "uProjection", (renderer->projection_mode == DUAL_PROJECTION_PERSPECTIVE) ? renderer->perspective_projection : renderer->orthographic_projection);

@@ -18,8 +18,9 @@
 #include "core/MathUtils.h"
 #include "DUAL_Graphics/3d/dual_model.h"
 
-#define MODEL_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/models/cube.glb"
+#define MODEL_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/models/monkey.glb"
 #define TEXTURE_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/textures/uv-texture.png"
+
 
 float random_value(float min, float max) {
     float scale = (float)rand() / (float)RAND_MAX;
@@ -99,6 +100,7 @@ int main() {
     };
     DUAL_Result result = DUAL_Init(&config, &app);
     DEBUG_DUAL_RESULT(result);
+    DUAL_SetActiveScreen(app, DUAL_SCREEN_MAIN);
     DUAL_SetScreenClearColor(app, DUAL_SCREEN_MAIN, (DUAL_Color){0.5,0.5,0.5,1.0});
 
     // On creer le resource manager
@@ -106,23 +108,27 @@ int main() {
     DUAL_ResourceManager_Create(app, &resourceManager);
 
     // On initialise les ressources
-    DUAL_Model* ambulanceModel = NULL;
-    DUAL_Material** materials = NULL;
+    DUAL_Model* model_3D = NULL;
     unsigned int materialCount = 0;
-    result = DUAL_Model_Load(resourceManager, MODEL_PATH, &ambulanceModel, &materialCount, &materials);
+    DUAL_Material** materials = NULL;
+    result = DUAL_Model_Load(resourceManager, MODEL_PATH, &model_3D, &materialCount, &materials);
     DEBUG_DUAL_RESULT(result);
+
 
     // On charge une texture de test
     DUAL_Texture* texture = NULL;
     result = DUAL_Texture_LoadFromFile(resourceManager, TEXTURE_PATH, DUAL_FILTER_NEAREST, &texture);
     DEBUG_DUAL_RESULT(result);
 
+    DUAL_Material* material;
+    DUAL_Material_Create(resourceManager, texture, &material);
+
     // Position de l'ambulance
-    Transform ambulanceTransform3D = {
-        .position = {0.0, -2.0, 5.0},
-        .scale = {1.0, 1.0, 1.0}, // Ajustez selon la taille réelle du modèle
-        .rotation = {0.0, M_PI, 0.0},
-    };
+    Transform ambulanceTransform3D = Transform_Create(
+    (Vector3){0.0f, -2.0f, 5.0f},
+    Quaternion_FromAxisAngle((Vector3){0.0f, 1.0f, 0.0f}, M_PI),
+    (Vector3){1.0f, 1.0f, 1.0f}
+);
 
     current_rotation = 0.0;
     Matrix4 mat = Matrix4_Identity();
@@ -191,9 +197,12 @@ int main() {
     double oldx = 0, oldy = 0;
     bool firstMouse = false;
 
-    DUAL_Material* material = NULL;
-    result = DUAL_Material_Create(resourceManager, texture, &material);
+    DUAL_Material* material_0 = NULL;
+    result = DUAL_Material_Create(resourceManager, texture, &material_0);
     DEBUG_DUAL_RESULT(result);
+
+    DUAL_Renderer3D_SetRenderMode(renderer3D, DUAL_RENDER_LIT);
+    DUAL_Renderer3D_SetCullMode(renderer3D, DUAL_CULL_BACK);
 
     // Boucle du jeu principal
     while (DUAL_ShouldRun(app)) {
@@ -247,19 +256,11 @@ int main() {
 
         ParticleSystem_Update(&particle_system, DUAL_GetDeltaTime(app));
 
-        // On selectionne l'ecran du bas
-        DUAL_SetActiveScreen(app, DUAL_SCREEN_LEFT);
-
-        // On dessine nos images
-
-
-        // On selectionne l'ecran du haut
-        DUAL_SetActiveScreen(app, DUAL_SCREEN_RIGHT);
-
         // On dessine nos images
         DUAL_Renderer3D_Begin(renderer3D);
-        DUAL_Debug_Draw_Model_BoundingBox(renderer3D, DUAL_Model_GetBoundingBox(ambulanceModel), ambulanceTransform3D ,(Vector3){0.0,0.0,1.0});
-        DUAL_DrawModel(renderer3D, ambulanceModel, materials, ambulanceTransform3D);
+
+        DUAL_Debug_Draw_Model_BoundingBox(renderer3D, DUAL_Model_GetBoundingBox(model_3D), ambulanceTransform3D ,(Vector3){0.0,0.0,1.0});
+        DUAL_DrawModel(renderer3D, model_3D, &material_0, ambulanceTransform3D);
 
         for (int i = 0; i < PARTICLE_NUMBER; i++) {
             if (particles[i].lifespan > 0) {
