@@ -10,18 +10,12 @@ void main()
 {
     vec4 texColor = texture(texture_diffuse, TexCoord);
 
-    float brightness = dot(texColor.rgb, vec3(0.299, 0.587, 0.114));
-    if (brightness < 0.1) {
-         discard;
-    }
+    // Luminosité du pixel : noir = 0, blanc = 1
+    float luminance = dot(texColor.rgb, vec3(0.299, 0.587, 0.114));
+    float alpha = luminance * texColor.a * uColor.a;
 
-    if (texColor.a < 0.1) {
+    if (alpha < 0.01)
         discard;
-    }
 
-    vec3 finalColor = texColor.rgb * uColor.rgb;
-
-    float finalAlpha = texColor.a * uColor.w;
-
-    FragColor = vec4(finalColor, finalAlpha);
+    FragColor = vec4(uColor.rgb, alpha);
 }

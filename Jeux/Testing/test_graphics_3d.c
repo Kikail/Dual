@@ -19,7 +19,7 @@
 #include "DUAL_Graphics/3d/dual_model.h"
 
 #define MODEL_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/models/monkey.glb"
-#define TEXTURE_PATH "/home/killian/Projects/C/Dual/SDK/internal_resources/textures/uv-texture.png"
+#define TEXTURE_PATH "/home/killian/Pictures/Test_Textures/0741_smoke_v00.ppm"
 
 
 float random_value(float min, float max) {
@@ -34,26 +34,27 @@ Vector3 init_position_function(void){
     return (Vector3){0.0, 0.0, 5.0};
 }
 Vector3 init_velocity_function(void){
-    Vector3 velocity = {random_value(-2.0, 2.0), random_value(10.0,30.0), random_value(-2.0, 2.0)};
+    Vector3 velocity = {random_value(-2.0, 2.0), random_value(2.0,8.0), random_value(-2.0, 2.0)};
     return Matrix4_TransformDirection(*rotation, velocity);
 }
 Vector3 init_scale_function(void){
-    return (Vector3){0.0, 0.0, 0.0};
+    float s = 0.0;
+    return (Vector3){s,s,s};
 }
 DUAL_Color init_color_function(void){
     return (DUAL_Color){0.0, 0.0, 0.0, 1.0};
 }
 float init_lifetime(void){
-    return (float)random_value(1.0, 3.0);
+    return (float)random_value(5.0, 12.0);
+}
+
+float EaseInOutPingPong(float t) {
+    if (t <= 0.0f || t >= 1.0f) return 0.0f;
+
+    return 0.5f - 0.5f * cosf(2.0f * (float)M_PI * t);
 }
 
 void particle_over_time(struct ParticleEmitter* emitter, Particle* particles, unsigned int nbParticles, float deltaTime) {
-    current_rotation += deltaTime * 120.0;
-    if (current_rotation >= 360.0) current_rotation = 0.0;
-    Matrix4 rotx = Matrix4_Rotate((Vector3){1.0,0.0,0.0}, Math_DegToRad(45.0));
-    Matrix4 roty = Matrix4_Rotate((Vector3){0.0,1.0,0.0}, Math_DegToRad(current_rotation));
-    *rotation = Matrix4_Mul(roty, rotx);
-
     for (unsigned int i = 0; i < nbParticles; i++) {
         if (particles[i].lifespan > 0.0f) {
             particles[i].lifespan -= deltaTime;
@@ -62,25 +63,24 @@ void particle_over_time(struct ParticleEmitter* emitter, Particle* particles, un
                 continue;
             }
 
-            particles[i].velocity.y += -9.81 * deltaTime;
+
             particles[i].position.x += particles[i].velocity.x * deltaTime;
             particles[i].position.y += particles[i].velocity.y * deltaTime;
             particles[i].position.z += particles[i].velocity.z * deltaTime;
 
             float lifeFactor = (particles[i].lifespan / particles[i].lifetime);
 
-            particles[i].size.x = 0.5;
-            particles[i].size.y = 0.5;
-            particles[i].size.z = 0.5;
+            float scale = 5.0 * EaseInOutPingPong(1-lifeFactor) + 5;
+            particles[i].size = (Vector3){scale,scale,scale};
 
             particles[i].color.r = 1.0;
             particles[i].color.g = 1.0;
             particles[i].color.b = 1.0;
-            particles[i].color.a = lifeFactor;
+            particles[i].color.a = EaseInOutPingPong(1-lifeFactor);
         }
     }
 }
-#define PARTICLE_NUMBER 20000
+#define PARTICLE_NUMBER 60
 
 int main() {
     DUAL_Log(DUAL_LOG_INFO, "Test Graphics 2D started !");
