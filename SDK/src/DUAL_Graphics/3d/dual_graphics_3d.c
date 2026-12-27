@@ -18,6 +18,22 @@
 #include "geo/AABB.h"
 #include "geo/Sphere.h"
 
+/**
+ * TODO :
+ *
+ * - Creation de materiaux de base dans le renderer au cas ou les textures sont mal chargees
+ * ou que les materiaux sont NULL
+ *
+ * - Creation d'un affichage de terrain ( tableau de Vector3 ) avec geometry shader
+ *
+ * - Rendre l'affichage plus simple avec des materiaux par exemple nous pouvons bind des
+ * materiaux a un model. Un tableau de pointeur de materiaux dans chaque model ou une structure
+ * specifique pour faciliter le binding et le debug de materiaux. Nous pourrons alors simplement
+ * fournir une texture pour bind.
+ *
+ */
+
+
 #define LIGHT_UNIFORMS(i) { \
     "uLights[" #i "].type", "uLights[" #i "].position", "uLights[" #i "].direction", \
     "uLights[" #i "].color", "uLights[" #i "].intensity", "uLights[" #i "].range" }

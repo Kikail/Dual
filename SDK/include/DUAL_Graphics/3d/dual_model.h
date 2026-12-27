@@ -70,9 +70,22 @@ typedef struct DUAL_Mesh{
     uint32_t material_index;
 }DUAL_Mesh;
 
+
+
+// Plus tard il faut ajouter des params ici comme la reflection etc ...
 typedef struct DUAL_Material{
     DUAL_Texture* texture_diffuse;
+
 }DUAL_Material;
+
+// Structure pour avoir une liste de materiaux
+#define DUAL_MAX_MATERIALS 4
+typedef struct DUAL_MaterialList {
+    DUAL_Material* materials[DUAL_MAX_MATERIALS];
+    unsigned int material_count;
+} DUAL_MaterialList;
+
+
 
 typedef struct DUAL_Model{
     DUAL_Mesh* meshes;
